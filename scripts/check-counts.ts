@@ -49,7 +49,7 @@ if (kind === 'unit') {
   check('unit and integration tests', Number(match[1]), claimed(/`npm test`: (\d+) unit/));
 } else if (kind === 'e2e') {
   const counts = passedByProject(file);
-  check('Chrome tests', (counts.get('chromium') ?? 0) + (counts.get('phone') ?? 0), claimed(/Playwright on Chrome: (\d+) tests pass/));
+  check('Chrome tests', (counts.get('chromium') ?? 0) + (counts.get('readonly') ?? 0) + (counts.get('phone') ?? 0), claimed(/Playwright on Chrome: (\d+) tests pass/));
 } else if (kind === 'smoke') {
   const counts = passedByProject(file);
   for (const project of ['firefox', 'webkit', 'webkit-iphone']) check(`smoke tests on ${project}`, counts.get(project) ?? 0, claimed(/run a (\d+) test smoke subset/));
