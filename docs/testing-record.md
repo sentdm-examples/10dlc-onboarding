@@ -38,3 +38,7 @@ The five screenshots in `docs/screenshots/` and `docs/demo.gif` come from `npm r
 ## What the mock models
 
 The mock follows the shapes of the Sent docs and of the reads above: envelope, `data.sender_profiles`, `compliance.brand.vetting`, `compliance.campaigns` with a status for each campaign, market `status` with `reason_code`, the sandbox flag, `Idempotency-Key` replay with `Idempotent-Replayed`, and `CONFLICT_017`, `CONFLICT_020`, `CONFLICT_005`, `RESOURCE_007` and `RESOURCE_010`. The reviewer sentences in `reason` are scripted. Sent's real wording differs, which is why the code branches on `reason_code`.
+
+## CI on the pull request (2026-12-27)
+
+`build` (typecheck, lint, prose lint, tests with the memory store and with Postgres, audit, build), `e2e (chrome)` (54 of 54), `docker (amd64)`, `e2e (firefox and webkit smoke)` (Firefox, WebKit and WebKit with an iPhone 13 profile, 5 of 5 each), `fresh-clone`, `CodeQL` and `Dependency review` all passed, and code scanning had 0 open alerts. The first run found a checkbox smaller than the 24 pixel target size at 390 pixels, four CodeQL findings (a weak password hash, a regular expression with polynomial cost, and a link built from the address) and a log file that the guard tests saw. Each was fixed in the next commits and the run above is the one after the fixes.
