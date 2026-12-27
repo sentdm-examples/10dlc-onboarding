@@ -81,11 +81,15 @@ export function Wizard() {
   }, [ready, setSaved]);
 
   const spec = catalog.data?.spec ?? DEFAULT_SPEC;
-  const campaignOnly = Boolean(market.data && market.data.row.stage.stage !== 'not_started' && market.data.brand);
+  // The answer on screen may be for the owner chosen before, or for the organization while the first business to register for is being picked. The wizard decides between
+  // the full steps and the campaign only steps from an answer that belongs to the chosen owner, and only once that choice is made, so the steps never flash and flip.
+  const [defaulted, setDefaulted] = useState(false);
+  const marketNow = market.data && (market.data.row.profileId ?? '') === saved.profileId ? market.data : null;
+  const campaignOnly = defaulted && Boolean(marketNow && marketNow.row.stage.stage !== 'not_started' && marketNow.brand);
   const steps = useMemo(() => (campaignOnly ? STEPS.filter((step) => step.id !== 'identity' && step.id !== 'brand') : STEPS), [campaignOnly]);
   const stepIndex = Math.max(0, steps.findIndex((step) => step.id === saved.step));
   const current = steps[stepIndex] ?? steps[0] ?? (STEPS[0] as (typeof STEPS)[number]);
-  const brandName = campaignOnly ? (market.data?.brand?.business_name ?? '') : (saved.draft.brand.business_name?.trim() ?? '');
+  const brandName = campaignOnly ? (marketNow?.brand?.business_name ?? '') : (saved.draft.brand.business_name?.trim() ?? '');
 
   const brandResult = useMemo(() => validateBrand(saved.draft.brand, spec), [saved.draft.brand, spec]);
   const campaignResult = useMemo(() => validateCampaign(saved.draft.campaign, spec, { brandName }), [saved.draft.campaign, spec, brandName]);
@@ -170,14 +174,18 @@ export function Wizard() {
   }
 
   // Without ?profile=, start on the organization when it has no market yet. When it already holds one, the first business that has not started is the useful default.
-  const defaulted = useRef(false);
   useEffect(() => {
-    if (!ready || defaulted.current || !market.data || !profiles.data || saved.profileId !== '' || new URLSearchParams(window.location.search).has('profile')) return;
-    defaulted.current = true;
-    if (market.data.row.stage.stage === 'not_started') return;
+    if (!ready || defaulted || !profiles.data) return;
+    if (saved.profileId !== '' || new URLSearchParams(window.location.search).has('profile')) {
+      setDefaulted(true);
+      return;
+    }
+    if (!marketNow && market.loading) return;
+    setDefaulted(true);
+    if (!marketNow || marketNow.row.stage.stage === 'not_started') return;
     const open = profiles.data.profiles.find((profile) => !profile.hasMarket);
     if (open) setSaved((now) => ({ ...now, profileId: open.id }));
-  }, [ready, market.data, profiles.data, saved.profileId, setSaved]);
+  }, [ready, defaulted, marketNow, market.loading, profiles.data, saved.profileId, setSaved]);
 
   const owner = profiles.data?.profiles.find((profile) => profile.id === saved.profileId);
   const typeLive = catalog.data?.types.find((entry) => entry.type === 'TEN_DLC')?.live;
@@ -281,10 +289,10 @@ export function Wizard() {
             ))}
           </select>
         </label>
-        {market.data && market.data.row.stage.stage !== 'not_started' && (
+        {defaulted && marketNow && marketNow.row.stage.stage !== 'not_started' && (
           <p className="muted" data-testid="owner-state">
-            {owner?.name ?? 'Your organization'} holds the US 10DLC market: {market.data.row.stage.label.toLowerCase()}.{' '}
-            {campaignOnly ? `The brand ${market.data.brand?.business_name ?? ''} is already filed, so only the campaign steps follow.` : ''}
+            {owner?.name ?? 'Your organization'} holds the US 10DLC market: {marketNow.row.stage.label.toLowerCase()}.{' '}
+            {campaignOnly ? `The brand ${marketNow.brand?.business_name ?? ''} is already filed, so only the campaign steps follow.` : ''}
           </p>
         )}
       </div>
