@@ -1,0 +1,212 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: onboarding_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d onboarding_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run lint:prose
+      - name: Tests with the memory store
+        run: npm test 2>&1 | tee test.log
+      - name: The README counts match the runners
+        run: npx tsx scripts/check-counts.ts unit test.log
+      - name: Tests with Postgres
+        run: npm test
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/onboarding_test
+      - run: npm run audit:deps
+      - run: npm run build
+
+  # The browser suite: the offline demo (the console and the mock of Sent) driven through Chrome with Playwright. It uses no secret and calls no real service.
+  e2e:
+    name: e2e (chrome)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Find the Playwright version
+        id: playwright
+        run: echo "version=$(npx playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - name: Cache the browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chrome-${{ steps.playwright.outputs.version }}
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+      - name: End to end tests
+        run: npm run e2e
+        env:
+          CI: "true"
+      - name: Count the results
+        if: always()
+        run: npx tsx e2e/summary.ts
+      - name: The README count matches
+        run: npx tsx scripts/check-counts.ts e2e e2e/test-results/results.json
+      - name: Keep the report and the traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-chrome
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 14
+
+  # The image on an amd64 runner: build it, start a container with a dummy key (no call to Sent is needed to start), wait for the container to report healthy,
+  # check the architecture, /healthz, the page and that the webhook refuses an unsigned request, then stop it.
+  docker:
+    name: docker (amd64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker build -t tendlc-onboarding .
+      - name: Run the container
+        run: |
+          docker run -d --name onboarding -p 3000:3000 \
+            -e SENT_DM_API_KEY=ci-placeholder-key \
+            -e CONSOLE_PASSWORD=ci-console-passphrase \
+            -e SESSION_SECRET=ci-session-secret-of-at-least-thirty-two-characters \
+            -e SENT_SANDBOX=true \
+            tendlc-onboarding
+          for i in $(seq 1 30); do
+            state=$(docker inspect --format '{{.State.Health.Status}}' onboarding)
+            echo "health: $state"
+            [ "$state" = healthy ] && break
+            sleep 3
+          done
+          [ "$state" = healthy ]
+      - name: Check architecture, health, the sign in page and the webhook
+        run: |
+          arch=$(docker exec onboarding uname -m)
+          echo "architecture: $arch"
+          [ "$arch" = x86_64 ]
+          curl --fail --silent --show-error http://localhost:3000/healthz
+          echo
+          curl --fail --silent --show-error --output /dev/null --write-out 'sign in page: %{http_code}\n' http://localhost:3000/sign-in
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' --request POST --data '{}' http://localhost:3000/webhooks/sent)
+          echo "unsigned webhook: $status"
+          [ "$status" = 503 ]
+      - name: Show the log and stop the container
+        if: always()
+        run: |
+          docker logs onboarding || true
+          docker stop onboarding || true
+
+  # A short smoke subset on Firefox, WebKit and WebKit with an iPhone 13 profile. The full suite stays on Chrome. WebKit with an iPhone viewport approximates Safari
+  # on iOS and is not a real iPhone. This job does not retry, so a flaky test fails it instead of passing on a second try.
+  e2e-engines:
+    name: e2e (firefox and webkit smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Find the Playwright version
+        id: playwright
+        run: echo "version=$(npx playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - name: Cache the browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-engines-${{ steps.playwright.outputs.version }}
+      - name: Install Firefox and WebKit
+        run: npx playwright install --with-deps firefox webkit
+      - name: Smoke tests
+        run: npm run e2e
+        env:
+          CI: "true"
+          E2E_GROUP: engines
+      - name: Count the results
+        if: always()
+        run: npx tsx e2e/summary.ts
+      - name: The README count matches
+        run: npx tsx scripts/check-counts.ts smoke e2e/test-results/results.json
+      - name: Keep the report and the traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-engines
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 14
+
+  # The commands of the README, run in a fresh clone with no cache and no earlier install: install, start the demo, read the board over the console's API, print the
+  # board in the terminal against the mock, and stop.
+  fresh-clone:
+    name: fresh-clone
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Clone the repository at this commit
+        env:
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          git clone "https://github.com/${REPOSITORY}.git" fresh
+          cd fresh
+          git fetch origin "${COMMIT}"
+          git checkout --detach "${COMMIT}"
+      - name: Install
+        working-directory: fresh
+        run: npm install
+      - name: Run the demo
+        working-directory: fresh
+        run: |
+          DEMO_APP_PORT=3100 DEMO_MOCK_PORT=4710 npm run demo > demo.log 2>&1 &
+          echo $! > demo.pid
+          for i in $(seq 1 120); do
+            grep -q "The demo is running" demo.log && break
+            sleep 2
+          done
+          grep -q "The demo is running" demo.log || { cat demo.log; exit 1; }
+          curl --fail --silent http://127.0.0.1:3100/healthz
+          echo
+          curl --fail --silent http://127.0.0.1:3100/api/board | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const b=JSON.parse(s);if(!b.rows||b.rows.length<9)process.exit(1);console.log(b.rows.length+' markets on the board')})"
+          curl --fail --silent --output /dev/null --write-out 'console page: %{http_code}\n' http://127.0.0.1:3100/onboard
+          SENT_DM_API_KEY=mock_key_for_offline_demo_only SENT_BASE_URL=http://127.0.0.1:4710 npm run board
+          kill "$(cat demo.pid)" || true

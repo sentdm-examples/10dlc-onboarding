@@ -1,0 +1,51 @@
+{
+  "name": "tendlc-onboarding",
+  "version": "1.0.0",
+  "description": "Open source 10DLC onboarding console and library for the Sent API, in Next.js and TypeScript: a step by step brand and campaign wizard, a checklist from the compliance catalog, a status board for every sender profile and market, and a campaign editor for ACTION_NEEDED fixes",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p tests/tsconfig.json && tsc --noEmit -p e2e/tsconfig.json",
+    "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
+    "demo": "tsx scripts/demo.ts",
+    "demo:production": "npm run build && tsx scripts/demo.ts --production",
+    "demo:gif": "tsx e2e/record-demo.ts",
+    "screenshots": "tsx e2e/screenshots.ts",
+    "e2e": "playwright test -c e2e",
+    "e2e:report": "playwright show-report e2e/playwright-report",
+    "board": "tsx --env-file-if-exists=.env scripts/board.ts",
+    "setup:webhook": "tsx --env-file=.env scripts/setup.ts webhook",
+    "mock:sent": "tsx --env-file-if-exists=.env scripts/mock-sent.ts",
+    "lint": "biome lint .",
+    "lint:prose": "tsx scripts/lint-prose.ts",
+    "audit:deps": "npm audit --audit-level=high",
+    "check": "npm run typecheck && npm run lint && npm run lint:prose && npm test && npm run audit:deps"
+  },
+  "dependencies": {
+    "@sentdm/sentdm": "^0.58.0",
+    "next": "^16.4.6",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "2.6.9",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.13.0",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tsx": "^4.19.0",
+    "typescript": "^7.0.2",
+    "yaml": "^2.9.1"
+  }
+}

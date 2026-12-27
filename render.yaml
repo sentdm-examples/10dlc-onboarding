@@ -1,0 +1,44 @@
+# Render Blueprint: one Docker web service and one managed Postgres database that keeps the channel events Sent posts.
+#
+# SENT_DM_API_KEY is asked for and nothing else is needed to read an account. The console is read only against a real key: it never files or changes a
+# registration. CONSOLE_PASSWORD is required with a real key in production, so the board is not shown to everyone who finds the address.
+#
+# SENT_DM_WEBHOOK_SECRET is asked for too, and it exists only after the webhook is registered for the address Render gives the service. Deploy first,
+# run `npm run setup:webhook -- https://your-address --write-env --inheritable` from a machine that has the key, then put the secret in the service and redeploy.
+# PUBLIC_BASE_URL is not listed: the app reads it from RENDER_EXTERNAL_URL.
+databases:
+  - name: tendlc-onboarding-db
+    databaseName: onboarding
+    user: onboarding
+    plan: 0.1c-256mb
+    # Only the web service connects, over Render's private network.
+    ipAllowList: []
+
+services:
+  - type: web
+    name: tendlc-onboarding
+    runtime: docker
+    plan: 0.5c-512mb
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tendlc-onboarding-db
+          property: connectionString
+      - key: SENT_DM_API_KEY
+        sync: false
+      - key: SENT_DM_WEBHOOK_SECRET
+        sync: false
+      - key: CONSOLE_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      # Sandbox mode makes the library's writes ask Sent to validate and apply nothing. The console writes nothing to a real account in any case.
+      - key: SENT_SANDBOX
+        value: "true"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: PORT
+        value: "3000"
+      - key: CONSOLE_NAME
+        value: 10DLC onboarding
