@@ -397,6 +397,8 @@ const routes: Route[] = [
       const body = params[0] === 'reset' ? {} : await readJson(req);
       const profileId = profileOf(body.profileId) ?? null;
       const answer = await mockPost(rt, `/${params[0]}`, { profileId, scenario: text(body.scenario, 'scenario') });
+      // Starting the mock over also forgets the events it sent: they describe registrations that are gone, and the activity page would contradict the board.
+      if (params[0] === 'reset') await rt.store.clear();
       cached.clear();
       return json(answer);
     },
@@ -416,7 +418,13 @@ export function createApiHandler(rt: Runtime): (req: Request) => Promise<Respons
     try {
       if (!sameOrigin(req)) return json({ error: 'The request came from another site.' }, 403);
       const key = `${route.limit}:${clientAddress(req, rt.config.trustProxy)}`;
-      if (!rt.limiters[route.limit].hit(key)) return json({ error: 'Too many requests. Wait a minute.' }, 429, { 'retry-after': '60' });
+      const limiter = rt.limiters[route.limit];
+      if (!limiter.hit(key)) {
+        // The window of the sign in limit is ten minutes, so the wait is read from the limiter and not guessed.
+        const seconds = limiter.retryAfter(key);
+        const wait = seconds < 60 ? `${seconds} ${seconds === 1 ? 'second' : 'seconds'}` : `${Math.ceil(seconds / 60)} ${Math.ceil(seconds / 60) === 1 ? 'minute' : 'minutes'}`;
+        return json({ error: `Too many requests. Try again in ${wait}.` }, 429, { 'retry-after': String(seconds) });
+      }
       if (route.access === 'protected') {
         if (isLocked(rt)) return json({ error: 'locked', message: 'A live key is set and CONSOLE_PASSWORD is not. Set CONSOLE_PASSWORD and SESSION_SECRET so the console does not show your account to everyone.' }, 503);
         if (rt.sessions && !rt.sessions.valid(req.headers.get('cookie'), Date.now())) return json({ error: 'sign_in', message: 'Sign in first.' }, 401);

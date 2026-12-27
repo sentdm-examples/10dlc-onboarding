@@ -4,6 +4,8 @@ export interface Limiter {
   // Reads without counting. True when the next hit would return false.
   blocked(key: string): boolean;
   reset(key: string): void;
+  // Whole seconds until the window of the key restarts, at least 1.
+  retryAfter(key: string): number;
   // Takes back one counted attempt, for a hit that turned out not to be a failure. Never goes below zero.
   undo(key: string): void;
   // Number of tracked keys, for tests and diagnostics.
@@ -48,6 +50,10 @@ export function createLimiter(limit: number, windowMs: number, now: () => number
     },
     reset(key) {
       entries.delete(key);
+    },
+    retryAfter(key) {
+      const at = now();
+      return Math.max(1, Math.ceil(((live(key, at)?.resetAt ?? at) - at) / 1000));
     },
     undo(key) {
       const entry = live(key, now());

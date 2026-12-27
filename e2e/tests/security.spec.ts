@@ -136,14 +136,15 @@ test('the thirty first write in a minute from one address is refused with a wait
     if (answer.status() === 429) {
       refused = attempt + 1;
       retryAfter = answer.headers()['retry-after'] ?? '';
-      expect(await answer.json()).toEqual({ error: 'Too many requests. Wait a minute.' });
+      expect(((await answer.json()) as { error: string }).error).toMatch(/^Too many requests\. Try again in (\d+ seconds?|1 minute)\.$/);
     } else {
       expect(answer.status()).toBe(422);
     }
   }
   // The reset of this test used one write already.
   expect(refused).toBe(30);
-  expect(retryAfter).toBe('60');
+  expect(Number(retryAfter)).toBeGreaterThan(0);
+  expect(Number(retryAfter)).toBeLessThanOrEqual(60);
   // A read from the same address is counted apart and still answers.
   expect((await page.request.get('/api/session')).status()).toBe(200);
 

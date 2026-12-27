@@ -70,6 +70,17 @@ function contract(name: string, open: () => Promise<EventStore>, skip: string | 
       assert.deepEqual(await store.list(10), []);
       await store.close();
     });
+
+    test('clear forgets every event and every webhook id', async () => {
+      const store = await open();
+      await store.record('w1', event(), at(0));
+      await store.record('w2', event(), at(1));
+      await store.clear();
+      assert.deepEqual(await store.list(10), []);
+      assert.equal(await store.record('w1', event(), at(2)), true);
+      await store.clear();
+      await store.close();
+    });
   });
 }
 

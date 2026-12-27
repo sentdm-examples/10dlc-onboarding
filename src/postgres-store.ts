@@ -43,6 +43,9 @@ export async function createPostgresStore(connectionString: string): Promise<Eve
       const rows = await pool.query<{ webhook_id: string; received_at: Date; event: ChannelEvent }>('SELECT webhook_id, received_at, event FROM channel_events ORDER BY received_at DESC LIMIT $1', [limit]);
       return rows.rows.map((row): StoredEvent => ({ webhookId: row.webhook_id, receivedAt: row.received_at.toISOString(), event: row.event }));
     },
+    async clear() {
+      await pool.query('DELETE FROM channel_events');
+    },
     async close() {
       await pool.end();
     },

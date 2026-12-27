@@ -16,6 +16,8 @@ export interface EventStore {
   record(webhookId: string, event: ChannelEvent, receivedAt: Date): Promise<boolean>;
   // Newest first.
   list(limit: number): Promise<StoredEvent[]>;
+  // Forgets every event. Only the console's own reset of the offline mock uses it: the events then belong to registrations that no longer exist.
+  clear(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -38,6 +40,10 @@ export function createMemoryStore(): EventStore {
     },
     async list(limit) {
       return events.slice(0, limit);
+    },
+    async clear() {
+      seen.clear();
+      events.length = 0;
     },
     async close() {},
   };

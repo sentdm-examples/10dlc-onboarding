@@ -240,7 +240,9 @@ describe('sign in and out', () => {
     for (let i = 0; i < 10; i++) assert.equal((await signIn(rt, 'wrong')).answer.status, 401);
     const last = await signIn(rt, PASSWORD);
     assert.equal(last.answer.status, 429);
-    assert.equal(last.answer.headers.get('retry-after'), '60');
+    // the window of this limit is ten minutes, and the answer says so instead of "a minute"
+    assert.equal(last.answer.headers.get('retry-after'), '600');
+    assert.equal(last.answer.body.error, 'Too many requests. Try again in 10 minutes.');
     assert.equal(last.answer.headers.get('set-cookie'), null);
   });
 
@@ -1021,6 +1023,16 @@ describe('events', () => {
   test('GET /api/events is empty at first', async () => {
     const rt = await createRuntime(BASE);
     assert.deepEqual((await call(rt, 'GET', '/api/events')).body, { events: [], states: [] });
+  });
+
+  test('starting the mock over forgets the events it sent, so the activity page agrees with the board', async () => {
+    assert.equal((await demo.webhook(signedRequest(channelBody(), SECRET, { id: 'msg_before_reset' }))).status, 200);
+    assert.equal((await call(demo, 'GET', '/api/events')).body.events.length, 1);
+    assert.equal((await call(demo, 'POST', '/api/mock/reset')).status, 200);
+    assert.deepEqual((await call(demo, 'GET', '/api/events')).body, { events: [], states: [] });
+    // the same webhook id is new again after the reset
+    const again = await demo.webhook(signedRequest(channelBody(), SECRET, { id: 'msg_before_reset' }));
+    assert.equal((await again.json()).duplicate, false);
   });
 
   test('a signed webhook to rt.webhook shows up in /api/events, redacted', async () => {
