@@ -101,6 +101,15 @@ test('the Dockerfile makes /app readable for the node user, runs as it and check
   assert.ok(docker.indexOf('chmod -R a+rX /app') > docker.lastIndexOf('COPY '), 'the chmod has to come after the last COPY');
 });
 
+test('only the Docker build makes the standalone output, so `next start` and the browser suite do not print its warning', () => {
+  const docker = read('Dockerfile');
+  const build = docker.slice(0, docker.indexOf('FROM node:22-slim\n'));
+  assert.match(build, /NEXT_STANDALONE=1/);
+  assert.ok(build.indexOf('NEXT_STANDALONE=1') < build.indexOf('RUN npm run build'), 'the variable has to be set before the build');
+  assert.match(docker, /COPY --from=build \/app\/\.next\/standalone/);
+  assert.match(read('next.config.ts'), /output: process\.env\.NEXT_STANDALONE === '1' \? 'standalone' : undefined/);
+});
+
 test('vercel.json names Next.js as the framework, because render.yaml makes the Vercel CLI pick the services preset, and has no functions key', () => {
   const vercel = JSON.parse(read('vercel.json')) as Record<string, unknown>;
   assert.ok(existsSync(new URL('../render.yaml', import.meta.url)));

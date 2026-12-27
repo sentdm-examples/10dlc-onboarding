@@ -17,7 +17,8 @@ const CSP = [
 ].join('; ');
 
 const config: NextConfig = {
-  output: 'standalone',
+  // The Docker image runs the standalone server (see the Dockerfile, which sets this when it builds). A plain build is for `next start`, which warns when it finds a standalone output.
+  output: process.env.NEXT_STANDALONE === '1' ? 'standalone' : undefined,
   turbopack: { root: process.cwd() },
   serverExternalPackages: ['pg'],
   poweredByHeader: false,
