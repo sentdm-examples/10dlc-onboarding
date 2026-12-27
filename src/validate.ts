@@ -175,7 +175,15 @@ function guideChecks(campaign: CampaignDraft, brandName: string): Issue[] {
   if (help !== '') {
     const missing: string[] = [];
     if (!has(help)) missing.push(`the brand name (${name})`);
-    const contact = /[^\s@]+@[^\s@]+\.[^\s@]+/.test(help) || /https?:\/\/\S+/i.test(help) || /\+?\d[\d\s().-]{6,}\d/.test(help);
+    const looksLikeEmail = help.split(/\s+/).some((raw) => {
+      let end = raw.length;
+      while (end > 0 && '.,;:!?)'.includes(raw.charAt(end - 1))) end--;
+      const word = raw.slice(0, end);
+      const at = word.indexOf('@');
+      return at > 0 && at === word.lastIndexOf('@') && word.indexOf('.', at) > at + 1;
+    });
+    const digits = help.replace(/\D/g, '').length;
+    const contact = looksLikeEmail || /https?:\/\/\S+/i.test(help) || digits >= 7;
     if (!contact) missing.push('an email, a toll free number or a URL where support can be reached');
     if (missing.length > 0) {
       found.push(issue('campaign.help_message', 'warning', 'help_elements', `The help reply does not mention ${list(missing)}.`, 'The guide lists these elements for the reply to HELP: the brand name and an email, toll free number or URL for support.', GUIDE));

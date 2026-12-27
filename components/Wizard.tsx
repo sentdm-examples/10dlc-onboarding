@@ -74,7 +74,8 @@ export function Wizard() {
     if (!ready || applied.current) return;
     applied.current = true;
     const query = new URLSearchParams(window.location.search);
-    const profile = query.get('profile');
+    const requested = query.get('profile') ?? '';
+    const profile = /^[0-9a-f-]{36}$/i.test(requested) ? requested : null;
     const sample = query.get('sample') === '1';
     setSaved((now) => ({ ...now, key: now.key || newKey(), profileId: profile ?? now.profileId, ...(sample ? { draft: sampleDraft(), step: 'identity' as StepId, reached: STEPS.length - 1 } : {}) }));
   }, [ready, setSaved]);

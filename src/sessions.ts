@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, scryptSync, timingSafeEqual } from 'node:crypto';
 import { isSecure } from './http';
 
 // The console has one shared password (CONSOLE_PASSWORD) and no accounts. The cookie holds the time it expires and a signature over it, so it names nobody and carries
@@ -43,9 +43,9 @@ export function createSessionCodec(secret: string): SessionCodec {
   };
 }
 
-// Compares two passwords without leaking where they differ, by hashing both first.
+// Compares two passwords without leaking where they differ, by deriving a key from each with scrypt, a password hash that is expensive to compute, and comparing the keys.
 export function samePassword(given: string, expected: string): boolean {
-  const a = createHmac('sha256', DOMAIN).update(given).digest();
-  const b = createHmac('sha256', DOMAIN).update(expected).digest();
+  const a = scryptSync(given.slice(0, 1024), DOMAIN, 32);
+  const b = scryptSync(expected.slice(0, 1024), DOMAIN, 32);
   return timingSafeEqual(a, b);
 }

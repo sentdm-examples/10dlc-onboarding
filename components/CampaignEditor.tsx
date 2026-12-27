@@ -57,8 +57,10 @@ export function CampaignEditor() {
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
-    setProfileId(query.get('profile') ?? '');
-    setCampaignId(query.get('campaign') ?? '');
+    // Only ids of the shape Sent uses are taken from the address, so nothing else from the address reaches a link or a request.
+    const id = (name: string): string => (/^[0-9a-f-]{36}$/i.test(query.get(name) ?? '') ? (query.get(name) as string) : '');
+    setProfileId(id('profile'));
+    setCampaignId(id('campaign'));
     setKey(`fix-${crypto.randomUUID()}`);
   }, []);
 
@@ -202,7 +204,7 @@ export function CampaignEditor() {
 
       {market.data && campaigns.length === 0 && (
         <p className="notice info" data-testid="no-campaigns">
-          This business has no campaign yet. <a href={href(`/onboard${profileId ? `?profile=${profileId}` : ''}`)}>Register one</a>.
+          This business has no campaign yet. <a href={href(`/onboard${profileId ? `?profile=${encodeURIComponent(profileId)}` : ''}`)}>Register one</a>.
         </p>
       )}
 
