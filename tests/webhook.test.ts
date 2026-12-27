@@ -232,10 +232,14 @@ describe('version 1 deliveries', () => {
     assert.deepEqual((await store.list(10)).map((entry) => entry.webhookId), ['evt_2', 'evt_1']);
   });
 
-  test('without an event id header the signed id is the key', async () => {
-    await send(channelBody(), { version: 1, id: 'endpoint-1' });
-    assert.equal((await json(await send(channelBody(), { version: 1, id: 'endpoint-1' }))).duplicate, true);
-    assert.equal((await store.list(10))[0]?.webhookId, 'endpoint-1');
+  test('without an event id header it is refused with 400 and recorded nowhere, because the signed id is the endpoint and would make every event look like a duplicate', async () => {
+    const answer = await send(channelBody(), { version: 1, id: 'endpoint-1' });
+    assert.equal(answer.status, 400);
+    assert.deepEqual(await json(answer), { error: 'The event id is missing.' });
+    assert.equal((await store.list(10)).length, 0);
+    const blank = await send(channelBody(), { version: 1, id: 'endpoint-1', eventId: '   ' });
+    assert.equal(blank.status, 400);
+    assert.equal((await store.list(10)).length, 0);
   });
 
   test('a version 2 delivery ignores x-webhook-event-id', async () => {

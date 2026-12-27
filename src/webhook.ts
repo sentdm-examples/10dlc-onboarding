@@ -40,8 +40,10 @@ export async function receiveWebhook(req: Request, deps: WebhookDeps): Promise<R
   }
   const event = parseChannelEvent(body);
   if (!event) return json({ ok: true, ignored: 'not a channel event' });
-  // A version 2 delivery repeats `webhook-id` on every attempt. A version 1 delivery names the event in `x-webhook-event-id`, and its signed id is the webhook's own.
-  const key = verified.headers.version === 1 ? (req.headers.get('x-webhook-event-id') ?? verified.headers.signedId) : verified.headers.signedId;
+  // A version 2 delivery repeats `webhook-id` on every attempt. A version 1 delivery names the event in `x-webhook-event-id`, and its signed id is the webhook's own, so it
+  // cannot tell two events apart: "Handling Retries" says to reject a version 1 delivery that has no event id.
+  const key = verified.headers.version === 1 ? (req.headers.get('x-webhook-event-id')?.trim() ?? '') : verified.headers.signedId;
+  if (key === '') return json({ error: 'The event id is missing.' }, 400);
   const fresh = await deps.store.record(key, redactEvent(event), new Date(nowMs));
   return json({ ok: true, duplicate: !fresh });
 }
