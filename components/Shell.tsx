@@ -21,7 +21,7 @@ function Topbar() {
 
   async function signOut() {
     await api('/api/session', { method: 'DELETE' }).catch(() => undefined);
-    reload();
+    await reload();
     router.push('/sign-in');
   }
 
@@ -76,7 +76,10 @@ function Gate({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  if (session?.locked) {
+  // A page reads the account as soon as it shows, so it waits until the console knows whether a password is needed. Otherwise a visitor without a session would send a
+  // request that is refused, and the browser would log it as an error, before being sent to the sign in page.
+  if (!session) return <div className="band pad muted" role="status">Reading the console settings.</div>;
+  if (session.locked) {
     return (
       <div className="band pad stack">
         <h1>Set a password first</h1>

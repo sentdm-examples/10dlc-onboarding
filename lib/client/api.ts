@@ -18,13 +18,22 @@ export class ApiError extends Error {
   }
 }
 
+// Fired on the window when the server refuses a request because the session is missing or has run out, so the shell can read the session again and show the sign in page.
+export const SIGN_IN_REQUIRED = 'console:sign-in-required';
+
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
-  const response = await fetch(path, {
-    method: init.method ?? 'GET',
-    headers: init.body === undefined ? undefined : { 'content-type': 'application/json' },
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
-    cache: 'no-store',
-  });
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: init.method ?? 'GET',
+      headers: init.body === undefined ? undefined : { 'content-type': 'application/json' },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      cache: 'no-store',
+    });
+  } catch {
+    // Each browser words this differently ("Failed to fetch", "Load failed", "NetworkError when attempting to fetch resource"), and none of them says what to do.
+    throw new ApiError(0, { error: 'network', message: 'The console could not be reached. Check your connection and that the console is still running, then try again.' });
+  }
   const text = await response.text();
   let parsed: unknown = {};
   try {
@@ -32,7 +41,11 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   } catch {
     parsed = { error: 'bad_response', message: 'The server answered with something that is not JSON.' };
   }
-  if (!response.ok) throw new ApiError(response.status, parsed as ConstructorParameters<typeof ApiError>[1]);
+  if (!response.ok) {
+    const body = parsed as ConstructorParameters<typeof ApiError>[1];
+    if (response.status === 401 && body.error === 'sign_in') window.dispatchEvent(new Event(SIGN_IN_REQUIRED));
+    throw new ApiError(response.status, body);
+  }
   return parsed as T;
 }
 

@@ -18,7 +18,7 @@ export function SignInForm() {
     setError('');
     try {
       await api('/api/session', { method: 'POST', body: { password } });
-      reload();
+      await reload();
       router.push('/');
     } catch (failure) {
       setError(messageOf(failure));
