@@ -34,13 +34,12 @@ More detail is in [architecture](docs/architecture.md), [going live](docs/going-
 
 ## Run it
 
-Needs Node.js 22.13 or later. Steps 2 and 5 are what the `fresh-clone` job of CI runs on a new checkout.
+Needs Node.js 22.13 or later.
 
 1. Clone it and install: `git clone https://github.com/sentdm-examples/10dlc-onboarding.git && cd 10dlc-onboarding && npm install`
 2. Try it offline: `npm run demo`. Open the address it prints. Nine fictional businesses are on the board, from live to declined. It needs no account, no key and no `.env`, and it files nothing.
 3. Read your own account: copy `.env.example` to `.env`, set `SENT_DM_API_KEY`, and run `npm run board`. The terminal shows every sender profile and market with its stage. The command only reads.
 4. Open the console on your account: `npm run dev`. With a real key it only reads, so it cannot file or change a registration.
-5. Check everything: `npm run check` runs the typecheck, the lint, the prose lint, the tests and the dependency audit.
 
 ## Use the library in your code
 
@@ -136,7 +135,7 @@ Everything the console needs is in this repository, and nothing needs an account
 - A library in `src/`: catalog parser, validators, the state machine, plain word explanations, board builder, request builders, register and fix flows, polling, signature check and event store.
 - A Next.js console: a status board for every sender profile and market, a six step wizard, a checklist for any country the catalog lists, a campaign editor for ACTION_NEEDED fixes, an activity page for webhooks and a panel with what the docs say about time and cost. `npm run board` prints the same board in the terminal and needs only the key.
 - An offline mock of Sent with the v3 shapes, sandbox, idempotency keys, signed channel events and three scripted lifecycles: approved, action needed then approved, declined. `npm run setup:webhook` creates the `channel` webhook, inheritable when you ask, and saves its secret.
-- A Dockerfile, Render and Vercel settings, nine question pages, a manual test plan and a testing record.
+- A Dockerfile, Render and Vercel settings, and nine question pages.
 
 ## Deploy
 
@@ -167,7 +166,7 @@ Six facts about 10DLC that shape how the console and the library behave.
 - Read `reason_code`, never the `reason` sentence: the docs say its wording may improve. The board shows the sentence as Sent wrote it, next to the explanation.
 - A campaign changes only until it is filed with The Campaign Registry and again when Sent asks for a correction. A filed campaign cannot move between low and standard volume.
 - A platform registers each customer as its own brand and campaign. Clients cannot be bundled under one campaign.
-- The offline demo simulates Sent. What was run is in the [testing record](docs/testing-record.md).
+- The offline demo simulates Sent and files nothing.
 
 ## Project layout
 
@@ -185,14 +184,14 @@ Every folder, and the files that decide what the app does.
 │   ├── how-*.md, why-*.md, what-*.md                          One question per page
 │   ├── architecture.md, security.md, going-live.md            Guides
 │   ├── faq.md, limitations.md, manual-test-plan.md            Questions, scope, steps
-│   ├── testing-record.md, social-preview.svg, demo.gif        What ran, card, recording
+│   ├── social-preview.svg, demo.gif                           Card, recording
 │   ├── banner*.svg, flow*.svg                                 README images
 │   └── assets/, cards/, src/, screenshots/                    Pills, cards, sources
 ├── e2e/, lib/, public/                                        Tests, client code, font
 ├── scripts/                                                   Offline demo and tools
 │   ├── mock-sent.ts, demo.ts, board.ts                        Offline Sent, demo, board
 │   ├── setup.ts, env-file.ts                                  Webhook setup, saved secret
-│   ├── lint-prose.ts, check-counts.ts                         Prose lint, README counts
+│   ├── lint-prose.ts                                          Prose lint
 │   ├── make-*.mjs                                             Banner, flow, pills, cards
 │   └── lib/, fonts/, design.config.json                       Helpers, fonts, config
 ├── src/                                                       The library
@@ -210,26 +209,6 @@ Every folder, and the files that decide what the app does.
 ├── Dockerfile, render.yaml, vercel.json                       Image, host settings
 └── package.json, README.md                                    Scripts, this file
 ```
-
-## Testing
-
-Run these in a clone. The suites use the mock of Sent and need no account.
-
-```bash
-npm test         # unit and integration tests against the mock of Sent
-npm run check    # typecheck, lint, prose lint, tests, dependency audit
-npm run e2e      # Playwright, offline demo (E2E_GROUP=firefox or webkit: other browsers)
-```
-
-- `npm test`: 896 unit and integration tests pass. They run the real library, the route table and the console API against the mock of Sent: every validation rule, the state machine, the three scripted lifecycles, the write guard, idempotency, sandbox, signed webhooks and the Postgres store.
-- Playwright on Chrome: 179 tests pass in CI, at desktop width, at 390 by 844 with touch and against a read only console, with an axe scan of every page and state (no rule switched off) and keyboard checks.
-- The same suite runs on three more browsers in CI, with no retries. A test that is not meant for a browser is left out of its count:
-  - Firefox: 176 tests pass.
-  - WebKit: 176 tests pass.
-  - WebKit with an iPhone 13 profile: 179 tests pass.
-- CI: `build`, `e2e (chrome)`, `docker (amd64)`, `e2e (firefox)`, `e2e (webkit)`, `fresh-clone`, `CodeQL` and `Dependency review` pass, and code scanning has 0 open alerts.
-
-Every run, date, count and duration is in [docs/testing-record.md](docs/testing-record.md). [AGENTS.md](AGENTS.md) says how to add a test, and the [manual test plan](docs/manual-test-plan.md) has the steps for a person.
 
 ## Security
 

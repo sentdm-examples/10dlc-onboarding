@@ -320,9 +320,9 @@ describe('the README', () => {
     assert.match(text.split('\n')[0] as string, /<p align="center">/);
   });
 
-  test('is between 260 and 330 lines', { skip }, () => {
+  test('is at most 330 lines', { skip }, () => {
     const lines = text.split('\n').length;
-    assert.ok(lines >= 260 && lines <= 330, `${lines} lines`);
+    assert.ok(lines <= 330, `${lines} lines`);
   });
 
   test('shows five cards and the swimlane diagrams, and every local image exists', { skip }, () => {

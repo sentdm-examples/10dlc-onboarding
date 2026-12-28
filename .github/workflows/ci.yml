@@ -36,9 +36,7 @@ jobs:
       - run: npm run lint
       - run: npm run lint:prose
       - name: Tests with the memory store
-        run: npm test 2>&1 | tee test.log
-      - name: The README counts match the runners
-        run: npx tsx scripts/check-counts.ts unit test.log
+        run: npm test
       - name: Tests with Postgres
         run: npm test
         env:
@@ -75,8 +73,6 @@ jobs:
       - name: Count the results
         if: always()
         run: npx tsx e2e/summary.ts
-      - name: The README count matches
-        run: npx tsx scripts/check-counts.ts e2e e2e/test-results/results.json chrome
       - name: Keep the report and the traces
         if: failure()
         uses: actions/upload-artifact@v7
@@ -159,8 +155,6 @@ jobs:
       - name: Count the results
         if: always()
         run: npx tsx e2e/summary.ts
-      - name: The README count matches
-        run: npx tsx scripts/check-counts.ts e2e e2e/test-results/results.json firefox
       - name: Keep the report and the traces
         if: failure()
         uses: actions/upload-artifact@v7
@@ -200,8 +194,6 @@ jobs:
       - name: Count the results
         if: always()
         run: npx tsx e2e/summary.ts
-      - name: The README count matches
-        run: npx tsx scripts/check-counts.ts e2e e2e/test-results/results.json webkit
       - name: Keep the report and the traces
         if: failure()
         uses: actions/upload-artifact@v7
