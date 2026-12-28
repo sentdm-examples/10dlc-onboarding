@@ -101,7 +101,13 @@ export function Wizard() {
   const go = useCallback(
     (id: StepId) => {
       setSaved((now) => ({ ...now, step: id, reached: Math.max(now.reached, steps.findIndex((step) => step.id === id)) }));
-      requestAnimationFrame(() => heading.current?.focus());
+      // The heading takes focus after a step change, so a screen reader starts at the step. If the person has already put the cursor in a field by the time the frame
+      // comes, the field keeps it: taking it away would drop what they type next.
+      requestAnimationFrame(() => {
+        const active = document.activeElement;
+        const typing = active instanceof HTMLElement && active !== document.body && !active.closest('nav, .actions, button');
+        if (!typing) heading.current?.focus();
+      });
     },
     [setSaved, steps],
   );
