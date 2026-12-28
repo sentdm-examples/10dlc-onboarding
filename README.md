@@ -221,7 +221,7 @@ npm run check    # typecheck, lint, prose lint, tests, dependency audit
 npm run e2e      # Playwright, offline demo (E2E_GROUP=firefox or webkit: other browsers)
 ```
 
-- `npm test`: 895 unit and integration tests pass. They run the real library, the route table and the console API against the mock of Sent: every validation rule, the state machine, the three scripted lifecycles, the write guard, idempotency, sandbox, signed webhooks and the Postgres store.
+- `npm test`: 896 unit and integration tests pass. They run the real library, the route table and the console API against the mock of Sent: every validation rule, the state machine, the three scripted lifecycles, the write guard, idempotency, sandbox, signed webhooks and the Postgres store.
 - Playwright on Chrome: 179 tests pass in CI, at desktop width, at 390 by 844 with touch and against a read only console, with an axe scan of every page and state (no rule switched off) and keyboard checks.
 - The same suite runs on three more browsers in CI, with no retries. A test that is not meant for a browser is left out of its count:
   - Firefox: 176 tests pass.
