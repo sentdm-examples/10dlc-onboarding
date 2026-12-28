@@ -288,9 +288,9 @@ describe('the build and the deploy files', () => {
     for (const name of workflows) for (const m of read(name).matchAll(/npm run ([\w:.-]+)/g)) assert.ok(scripts[m[1] as string], `${name}: npm run ${m[1]}`);
   });
 
-  test('the CI workflow has the five jobs build, e2e, docker, e2e-engines and fresh-clone, and runs on Node 22', () => {
+  test('the CI workflow has the six jobs build, e2e, docker, e2e-firefox, e2e-webkit and fresh-clone, and runs on Node 22', () => {
     const text = read('.github/workflows/ci.yml');
-    for (const job of ['build', 'e2e', 'docker', 'e2e-engines', 'fresh-clone']) assert.match(text, new RegExp(`^ {2}${job}:$`, 'm'), job);
+    for (const job of ['build', 'e2e', 'docker', 'e2e-firefox', 'e2e-webkit', 'fresh-clone']) assert.match(text, new RegExp(`^ {2}${job}:$`, 'm'), job);
     for (const step of ['npm run typecheck', 'npm run lint', 'npm run lint:prose', 'npm test', 'npm run build']) assert.ok(text.includes(step), step);
     assert.match(text, /node-version: 22/);
   });

@@ -11,7 +11,7 @@ This repository is an open source example: US 10DLC onboarding on Sent, in TypeS
 - `npm test` runs the suite. Set `TEST_DATABASE_URL` to a throwaway Postgres database to run the store tests on Postgres too.
 - `npm run typecheck`, `npm run lint`, `npm run lint:prose`, `npm run check` (all of them plus tests and `npm audit`).
 - `npx tsx --test tests/<file>.test.ts` runs one test file.
-- `npm run e2e` runs the browser suite in `e2e/` (Playwright, Chrome, desktop and a phone width, plus a read only console) against `npm run demo:production`. Run `npx playwright install chromium` once, and `npx playwright install firefox webkit` for the engines group (`E2E_GROUP=engines`).
+- `npm run e2e` runs the browser suite in `e2e/` (Playwright, Chrome, desktop and a phone width, plus a read only console) against `npm run demo:production`. Run `npx playwright install chromium` once, and `npx playwright install firefox webkit` for `E2E_GROUP=firefox` and `E2E_GROUP=webkit` (on a Mac, Firefox starts only with `CFFIXED_USER_HOME` set to a temporary directory).
 
 ## Rules a change must keep
 

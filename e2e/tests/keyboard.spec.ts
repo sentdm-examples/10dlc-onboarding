@@ -4,6 +4,11 @@ import { PROFILE } from '../support/env';
 import { expect, test } from '../support/test';
 import { goTo, openSample, STEP } from '../support/wizard';
 
+// Safari on macOS tabs to form controls only, unless a system setting is on, so these keyboard specs run there on every browser but WebKit.
+test.beforeEach(({ browserName }) => {
+  test.skip(browserName === 'webkit' && process.platform === 'darwin', 'Safari on macOS does not tab to links and buttons by default');
+});
+
 // The console works from the keyboard alone: a skip link, a sensible tab order, Enter and Space on every control, and a focus ring that can be seen.
 
 // What the focused element is called: its label, its text or its name.
@@ -26,6 +31,9 @@ async function tabs(page: Page, count: number): Promise<string[]> {
 
 // A focus ring is drawn: an outline at least two pixels wide that is not turned off.
 async function ringOf(target: Locator) {
+  // Firefox draws a focus ring for script focus only after a key was used, so a key is pressed first.
+  await target.page().keyboard.press('Tab');
+  await target.focus();
   const ring = await target.evaluate((element) => {
     const style = getComputedStyle(element);
     return { style: style.outlineStyle, width: Number.parseFloat(style.outlineWidth) };

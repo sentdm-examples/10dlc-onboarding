@@ -1,5 +1,5 @@
 import { campaignId } from '../support/api';
-import { PROFILE } from '../support/env';
+import { PROFILE, READONLY_MOCK_URL } from '../support/env';
 import { auditBoth } from '../support/axe';
 import { expect, test } from '../support/test';
 import { goTo, openReview, openSample } from '../support/wizard';
@@ -17,7 +17,7 @@ test('the session says read only, and the page offers no controls of the mock', 
   await expect(page.getByTestId('mock-panel')).toHaveCount(0);
   await expect(page.getByText('Review simulator')).toHaveCount(0);
   // The first console on this machine is a different server: what this one shows is its own mock.
-  expect(demo.mock).toContain(':4720');
+  expect(demo.mock).toBe(READONLY_MOCK_URL);
   await expect(demo.row('Harbor Bike Repair').getByRole('link', { name: 'See what to fix' })).toBeVisible();
   await expect(demo.row('Harbor Bike Repair').getByRole('link', { name: 'Fix the campaign' })).toHaveCount(0);
 });

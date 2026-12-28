@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { expect, type Page, test as base } from '@playwright/test';
-import { FOOTER, READONLY_MOCK_URL, MOCK_URL } from './env';
+import { FOOTER, MOCK_URL, READONLY_APP_PORT, READONLY_MOCK_URL } from './env';
 
 // Every test gets a console that starts from a reset mock, and a check that the page stayed healthy: no console error, no uncaught error and no 5xx answer.
 //
@@ -50,7 +50,7 @@ export class Demo {
   ) {}
 
   get readOnly(): boolean {
-    return this.baseURL.includes(':3720');
+    return this.baseURL.includes(`:${READONLY_APP_PORT}`);
   }
 
   // The mock of this console. The control routes of the mock need no key.

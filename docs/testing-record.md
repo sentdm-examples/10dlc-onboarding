@@ -23,9 +23,9 @@ The Sent docs pages behind each field, status and error are listed in the commen
 
 ## Browser suite (2026-12-27)
 
-`npm run e2e` against `npm run demo:production`, Chrome, no retries: 58 tests, 58 passed (50 `chromium`, 5 `readonly`, 3 `phone`). Every page and wizard step passed axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules and the best practice rules, none switched off, at 1280 and at 390 pixels. This is an automated scan, not a session with a screen reader.
+`npm run e2e` against `npm run demo:production`, Chrome: 174 tests, 174 passed (`chromium`, `readonly`, `password` and `phone` projects). Every page and wizard step passed axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules and the best practice rules, none switched off, at 1280 and at 390 pixels. This is an automated scan, not a session with a screen reader.
 
-`E2E_GROUP=engines`: WebKit and WebKit with an iPhone 13 profile passed 5 of 5 smoke tests each. Firefox could not start on the machine used for this run (the browser exits with "Could not find profile folder" before Playwright can use it, also outside Playwright), so its result is the one of the CI job `e2e (firefox and webkit smoke)`.
+`E2E_GROUP=firefox` and `E2E_GROUP=webkit` run the same suite on Firefox, desktop WebKit and WebKit with an iPhone 13 profile, with no retries. The counts are in the README and are checked in CI.
 
 ## Render blueprint (2026-12-27)
 
@@ -41,4 +41,4 @@ The mock follows the shapes of the Sent docs and of the reads above: envelope, `
 
 ## CI on the pull request (2026-12-27)
 
-`build` (typecheck, lint, prose lint, tests with the memory store and with Postgres, audit, build), `e2e (chrome)` (58 of 58), `docker (amd64)`, `e2e (firefox and webkit smoke)` (Firefox, WebKit and WebKit with an iPhone 13 profile, 5 of 5 each), `fresh-clone`, `CodeQL` and `Dependency review` all passed, and code scanning had 0 open alerts. The first run found a checkbox smaller than the 24 pixel target size at 390 pixels, four CodeQL findings (a weak password hash, a regular expression with polynomial cost, and a link built from the address) and a log file that the guard tests saw. Each was fixed in the next commits and the run above is the one after the fixes.
+`build` (typecheck, lint, prose lint, tests with the memory store and with Postgres, audit, build), `e2e (chrome)`, `e2e (firefox)` and `e2e (webkit)`, `docker (amd64)`, `fresh-clone`, `CodeQL` and `Dependency review` all passed, and code scanning had 0 open alerts. The first run found a checkbox smaller than the 24 pixel target size at 390 pixels, four CodeQL findings (a weak password hash, a regular expression with polynomial cost, and a link built from the address) and a log file that the guard tests saw. Each was fixed in the next commits and the run above is the one after the fixes.

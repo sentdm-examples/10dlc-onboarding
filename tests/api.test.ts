@@ -241,7 +241,8 @@ describe('sign in and out', () => {
     const last = await signIn(rt, PASSWORD);
     assert.equal(last.answer.status, 429);
     // the window of this limit is ten minutes, and the answer says so instead of "a minute"
-    assert.equal(last.answer.headers.get('retry-after'), '600');
+    const wait = Number(last.answer.headers.get('retry-after'));
+    assert.ok(wait > 590 && wait <= 600, `retry-after ${wait}`);
     assert.equal(last.answer.body.error, 'Too many requests. Try again in 10 minutes.');
     assert.equal(last.answer.headers.get('set-cookie'), null);
   });

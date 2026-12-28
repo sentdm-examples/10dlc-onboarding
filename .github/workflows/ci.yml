@@ -76,7 +76,7 @@ jobs:
         if: always()
         run: npx tsx e2e/summary.ts
       - name: The README count matches
-        run: npx tsx scripts/check-counts.ts e2e e2e/test-results/results.json
+        run: npx tsx scripts/check-counts.ts e2e e2e/test-results/results.json chrome
       - name: Keep the report and the traces
         if: failure()
         uses: actions/upload-artifact@v7
@@ -129,12 +129,11 @@ jobs:
           docker logs onboarding || true
           docker stop onboarding || true
 
-  # A short smoke subset on Firefox, WebKit and WebKit with an iPhone 13 profile. The full suite stays on Chrome. WebKit with an iPhone viewport approximates Safari
-  # on iOS and is not a real iPhone. This job does not retry, so a flaky test fails it instead of passing on a second try.
-  e2e-engines:
-    name: e2e (firefox and webkit smoke)
+  # The whole browser suite, the same specs as Chrome, on Firefox and on WebKit (desktop Safari, and an iPhone 13 profile that also runs the phone specs), with no retries.
+  e2e-firefox:
+    name: e2e (firefox)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -149,24 +148,65 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-engines-${{ steps.playwright.outputs.version }}
-      - name: Install Firefox and WebKit
-        run: npx playwright install --with-deps firefox webkit
-      - name: Smoke tests
+          key: playwright-${{ runner.os }}-firefox-${{ steps.playwright.outputs.version }}
+      - name: Install the browser
+        run: npx playwright install --with-deps firefox
+      - name: End to end tests
         run: npm run e2e
         env:
           CI: "true"
-          E2E_GROUP: engines
+          E2E_GROUP: firefox
       - name: Count the results
         if: always()
         run: npx tsx e2e/summary.ts
       - name: The README count matches
-        run: npx tsx scripts/check-counts.ts smoke e2e/test-results/results.json
+        run: npx tsx scripts/check-counts.ts e2e e2e/test-results/results.json firefox
       - name: Keep the report and the traces
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-engines
+          name: playwright-report-firefox
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 14
+
+  e2e-webkit:
+    name: e2e (webkit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Find the Playwright version
+        id: playwright
+        run: echo "version=$(npx playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - name: Cache the browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-webkit-${{ steps.playwright.outputs.version }}
+      - name: Install the browser
+        run: npx playwright install --with-deps webkit
+      - name: End to end tests
+        run: npm run e2e
+        env:
+          CI: "true"
+          E2E_GROUP: webkit
+      - name: Count the results
+        if: always()
+        run: npx tsx e2e/summary.ts
+      - name: The README count matches
+        run: npx tsx scripts/check-counts.ts e2e e2e/test-results/results.json webkit
+      - name: Keep the report and the traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-webkit
           path: |
             e2e/playwright-report
             e2e/test-results

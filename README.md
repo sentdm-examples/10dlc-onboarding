@@ -218,14 +218,17 @@ Sent shows a webhook's signing secret once, when the webhook is created, and the
 ```bash
 npm test         # unit and integration tests against the mock of Sent
 npm run check    # typecheck, lint, prose lint, tests, dependency audit
-npm run e2e      # Playwright on Chrome against the offline demo
+npm run e2e      # Playwright on Chrome against the offline demo (E2E_GROUP=firefox or webkit for the other browsers)
 ```
 
 - `npm test`: 895 unit and integration tests pass. They run the real library, the route table and the console API against the mock of Sent: every validation rule, the state machine, the three scripted lifecycles, the write guard, idempotency, sandbox, signed webhooks and the Postgres store.
-- Playwright on Chrome: 58 tests pass in CI, at desktop width, at 390 by 844 with touch and against a read only console, with an axe scan of every page and state (no rule switched off) and keyboard checks.
-- Firefox, WebKit and WebKit with an iPhone 13 profile run a 5 test smoke subset in CI, with no retries.
+- Playwright on Chrome: 174 tests pass in CI, at desktop width, at 390 by 844 with touch and against a read only console, with an axe scan of every page and state (no rule switched off) and keyboard checks.
+- The same suite runs on three more browsers in CI, with no retries. A test that is not meant for a browser is left out of its count:
+  - Firefox: 171 tests pass.
+  - WebKit: 160 tests pass.
+  - WebKit with an iPhone 13 profile: 170 tests pass.
 - The `fresh-clone` job installs a new checkout, starts the demo and prints the board in the terminal, as the steps above say.
-- CI: `build`, `e2e (chrome)`, `docker (amd64)`, `e2e (firefox and webkit smoke)`, `fresh-clone`, `CodeQL` and `Dependency review` pass, and code scanning has 0 open alerts.
+- CI: `build`, `e2e (chrome)`, `docker (amd64)`, `e2e (firefox)`, `e2e (webkit)`, `fresh-clone`, `CodeQL` and `Dependency review` pass, and code scanning has 0 open alerts.
 
 Every run, date, count and duration is in [docs/testing-record.md](docs/testing-record.md). [AGENTS.md](AGENTS.md) says how to add a test, and the [manual test plan](docs/manual-test-plan.md) has the steps for a person.
 

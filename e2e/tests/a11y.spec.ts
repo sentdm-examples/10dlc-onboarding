@@ -54,19 +54,27 @@ test('the activity page with events, the sign in page and the page that does not
   await auditBoth(page, 'the not found page');
 });
 
-test('every step of the wizard, with its errors, the review that is blocked, the review that passes and the page after filing', async ({ page, demo }) => {
+// Each state is its own test, so a slow machine or a slow browser never has to finish a dozen scans inside one test.
+test('the first step of the wizard with its errors', async ({ page, demo }) => {
   await demo.open('/onboard');
   await expect(page.getByTestId('owner')).toBeVisible();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(page.getByText('The legal name is missing.')).toBeVisible();
   await auditBoth(page, 'the first step with its errors');
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await openSample(page);
-  for (const step of [STEP.identity, STEP.brand, STEP.useCase, STEP.samples, STEP.consent]) {
+});
+
+for (const step of [STEP.identity, STEP.brand, STEP.useCase, STEP.samples, STEP.consent]) {
+  test(`the wizard step ${step}`, async ({ page, demo }) => {
+    await demo.open('/onboard');
+    await openSample(page);
     await goTo(page, step);
     await auditBoth(page, `the step ${step}`);
-  }
-  await page.setViewportSize({ width: 1280, height: 800 });
+  });
+}
+
+test('the review with errors and warnings', async ({ page, demo }) => {
+  await demo.open('/onboard');
+  await openSample(page);
   await goTo(page, STEP.consent);
   await page.getByLabel('How people opt in').fill('People tell us they want texts when they call us on the phone.');
   await goTo(page, STEP.useCase);
@@ -76,41 +84,58 @@ test('every step of the wizard, with its errors, the review that is blocked, the
   await expect(page.getByTestId('errors')).toBeVisible();
   await expect(page.getByTestId('warnings')).toBeVisible();
   await auditBoth(page, 'the review with errors and warnings');
+});
 
-  // The review that passes, and the page after filing.
+test('the review without findings', async ({ page, demo }) => {
   await demo.open('/onboard');
   await openSample(page);
   await openReview(page);
   await expect(page.getByTestId('no-errors')).toBeVisible();
   await auditBoth(page, 'the review without findings');
-  await page.setViewportSize({ width: 1280, height: 800 });
+});
+
+test('the page after filing', async ({ page, demo }) => {
+  await demo.open('/onboard');
+  await openSample(page);
+  await openReview(page);
   await page.getByTestId('submit').click();
   await expect(page.getByTestId('result')).toBeVisible();
   await page.getByText('Review simulator for the mock of Sent').click();
   await auditBoth(page, 'the page after filing');
 });
 
-test('the campaign editor: a campaign sent back, with a tier error, saved, and a campaign that cannot change', async ({ page, demo }) => {
+test('the editor of a campaign that came back', async ({ page, demo }) => {
   const id = await campaignId(page, 'harbor');
   await demo.open(`/campaigns?profile=${PROFILE.harbor}&campaign=${id}`);
   await expect(page.getByTestId('editor')).toBeVisible();
   await auditBoth(page, 'the editor of a campaign that came back');
-  await page.setViewportSize({ width: 1280, height: 800 });
+});
+
+test('the editor with a tier error', async ({ page, demo }) => {
+  const id = await campaignId(page, 'harbor');
+  await demo.open(`/campaigns?profile=${PROFILE.harbor}&campaign=${id}`);
   await page.getByLabel('Messages per day').fill('5000');
   await expect(page.getByTestId('plan-errors')).toBeVisible();
   await auditBoth(page, 'the editor with a tier error');
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.getByLabel('Messages per day').fill('300');
+});
+
+test('the editor after the correction', async ({ page, demo }) => {
+  const id = await campaignId(page, 'harbor');
+  await demo.open(`/campaigns?profile=${PROFILE.harbor}&campaign=${id}`);
   await page.getByLabel('How people opt in').fill('Customers opt in on harbor-bike-repair.example.com with an optional box that is unchecked by default. Consent is not a condition of purchase.');
   await expect(page.getByTestId('save')).toBeEnabled();
   await page.getByTestId('save').click();
   await expect(page.getByTestId('saved')).toBeVisible();
   await auditBoth(page, 'the editor after the correction');
-  await page.setViewportSize({ width: 1280, height: 800 });
+});
+
+test('the campaigns of a declined business', async ({ page, demo }) => {
   await demo.open(`/campaigns?profile=${PROFILE.cedar}`);
   await expect(page.getByRole('button', { name: 'Cannot be changed' })).toBeVisible();
   await auditBoth(page, 'the campaigns of a declined business');
-  await page.setViewportSize({ width: 1280, height: 800 });
+});
+
+test('the editor of a campaign in review', async ({ page, demo }) => {
   await demo.open(`/campaigns?profile=${PROFILE.juniper}`);
   await page.getByRole('button', { name: 'Edit this campaign' }).click();
   await auditBoth(page, 'the editor of a campaign in review');
