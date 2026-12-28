@@ -5,6 +5,22 @@
   "private": true,
   "type": "module",
   "license": "MIT",
+  "keywords": [
+    "10dlc",
+    "a2p-10dlc",
+    "brand-registration",
+    "campaign-registration",
+    "sms-compliance",
+    "sender-profiles",
+    "multi-tenant",
+    "onboarding",
+    "open-source",
+    "typescript",
+    "nextjs",
+    "standard-webhooks",
+    "sent",
+    "sent-dm"
+  ],
   "engines": {
     "node": ">=22.13"
   },

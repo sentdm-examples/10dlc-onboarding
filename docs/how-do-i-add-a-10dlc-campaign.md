@@ -1,6 +1,6 @@
 # How do I add a 10DLC campaign?
 
-Send the campaign fields at the top level of `POST /v3/channels/sms/US/TEN_DLC/campaigns` once the market exists and its brand has been submitted for review. To register the brand and the first campaign together, put both under `compliance` in `POST /v3/channels/sms`.
+To add a second campaign to an existing 10DLC brand, send the campaign fields at the top level of `POST /v3/channels/sms/US/TEN_DLC/campaigns` once the market exists and its brand has been submitted for review. To register the brand and the first campaign together, put both under `compliance` in `POST /v3/channels/sms`.
 
 Run the snippets from the root of this repository. A market can hold several campaigns, so adding one never replaces another.
 

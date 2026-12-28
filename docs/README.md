@@ -2,7 +2,9 @@
 
 Pages that answer a question:
 
+- [What is 10DLC and do I need it?](what-is-10dlc-and-do-i-need-it.md): what the registration is, who must file it, brand and campaign, and what a send does without it
 - [How do I register a 10DLC brand?](how-do-i-register-a-10dlc-brand.md): the brand fields, `validateBrand`, `POST /v3/channels/sms` and the vetting that comes back
+- [Which brand type and use case do I pick for 10DLC?](which-brand-type-and-use-case-do-i-pick-for-10dlc.md): the allowed values of the catalog and the rules checked before a send
 - [How do I add a 10DLC campaign?](how-do-i-add-a-10dlc-campaign.md): campaign fields, use cases, volume, `registerTenDlc` and adding a campaign to a market
 - [Why is my 10DLC campaign in ACTION_NEEDED?](why-is-my-10dlc-campaign-in-action-needed.md): the reason codes, reading what is outstanding and sending a correction
 - [How do I check my 10DLC vetting score?](how-do-i-check-my-10dlc-vetting-score.md): `compliance.brand.vetting`, its five statuses and what carriers read

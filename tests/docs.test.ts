@@ -229,12 +229,13 @@ describe('the documentation pages', () => {
     assert.deepEqual(pages().filter((name) => name !== 'docs/README.md' && !linked.has(name)), []);
   });
 
-  test('a heading that asks a question is only ever the first line of a page of docs', () => {
+  test('a heading that asks a question is only ever the first line of a page of docs, or a question of the FAQ', () => {
     const found: string[] = [];
     for (const name of listed().filter((n) => n.endsWith('.md'))) {
       read(name).split('\n').forEach((line, index) => {
         if (!/^#{1,6}\s.*\?\s*$/.test(line)) return;
         if (name.startsWith('docs/') && index === 0 && line.startsWith('# ')) return;
+        if (name === 'docs/faq.md' && line.startsWith('## ')) return;
         found.push(`${name}:${index + 1}`);
       });
     }

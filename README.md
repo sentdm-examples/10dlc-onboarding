@@ -2,7 +2,7 @@
   <img src="docs/banner.svg" alt="10DLC onboarding for Sent: a status board with Juniper Home Services in review, Harbor Bike Repair needing action and Maple Street Dental live, above the six steps of the registration wizard" width="100%">
 </p>
 
-# 10DLC Onboarding for Sent: an open source US 10DLC brand and campaign registration console
+# 10DLC Onboarding for Sent: an open source US 10DLC registration dashboard and wizard for brands and campaigns
 
 **An open source console and TypeScript library that register a US 10DLC brand and campaign on [Sent](https://sent.dm), show where every sender profile and market stands, and say in plain words what to fix when a campaign comes back as ACTION_NEEDED.** The wizard checks each field against the compliance catalog before anything is sent. The status board only reads, so it works with nothing but an API key.
 
@@ -300,7 +300,9 @@ More answers are in [docs/faq.md](docs/faq.md).
 
 ## Questions the docs answer
 
+- [What is 10DLC and do I need it?](docs/what-is-10dlc-and-do-i-need-it.md)
 - [How do I register a 10DLC brand?](docs/how-do-i-register-a-10dlc-brand.md)
+- [Which brand type and use case do I pick for 10DLC?](docs/which-brand-type-and-use-case-do-i-pick-for-10dlc.md)
 - [How do I add a 10DLC campaign?](docs/how-do-i-add-a-10dlc-campaign.md)
 - [Why is my 10DLC campaign in ACTION_NEEDED?](docs/why-is-my-10dlc-campaign-in-action-needed.md)
 - [How do I check my 10DLC vetting score?](docs/how-do-i-check-my-10dlc-vetting-score.md)

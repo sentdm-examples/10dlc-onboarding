@@ -1,6 +1,6 @@
 # How do I register a 10DLC brand?
 
-Open the US `TEN_DLC` market with `POST /v3/channels/sms` and put the business identity in `compliance.brand`. Sent reviews it, submits it to The Campaign Registry (TCR) for you, and reports the registry's vetting of the brand as a read only record.
+To register a 10DLC brand and then a campaign through the API, open the US `TEN_DLC` market with `POST /v3/channels/sms` and put the business identity in `compliance.brand`. Sent reviews it, submits it to The Campaign Registry (TCR) for you, and reports the registry's vetting of the brand as a read only record.
 
 Run the snippets from the root of this repository. They use the library in `src/` and the offline mock of Sent described in [How do I test 10DLC registration without filing?](how-do-i-test-10dlc-registration-without-filing.md).
 
