@@ -222,11 +222,11 @@ npm run e2e      # Playwright on Chrome against the offline demo (E2E_GROUP=fire
 ```
 
 - `npm test`: 895 unit and integration tests pass. They run the real library, the route table and the console API against the mock of Sent: every validation rule, the state machine, the three scripted lifecycles, the write guard, idempotency, sandbox, signed webhooks and the Postgres store.
-- Playwright on Chrome: 174 tests pass in CI, at desktop width, at 390 by 844 with touch and against a read only console, with an axe scan of every page and state (no rule switched off) and keyboard checks.
+- Playwright on Chrome: 179 tests pass in CI, at desktop width, at 390 by 844 with touch and against a read only console, with an axe scan of every page and state (no rule switched off) and keyboard checks.
 - The same suite runs on three more browsers in CI, with no retries. A test that is not meant for a browser is left out of its count:
-  - Firefox: 171 tests pass.
-  - WebKit: 171 tests pass.
-  - WebKit with an iPhone 13 profile: 174 tests pass.
+  - Firefox: 176 tests pass.
+  - WebKit: 176 tests pass.
+  - WebKit with an iPhone 13 profile: 179 tests pass.
 - The `fresh-clone` job installs a new checkout, starts the demo and prints the board in the terminal, as the steps above say.
 - CI: `build`, `e2e (chrome)`, `docker (amd64)`, `e2e (firefox)`, `e2e (webkit)`, `fresh-clone`, `CodeQL` and `Dependency review` pass, and code scanning has 0 open alerts.
 

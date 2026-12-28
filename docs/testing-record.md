@@ -23,7 +23,7 @@ The Sent docs pages behind each field, status and error are listed in the commen
 
 ## Browser suite (2026-12-27)
 
-`npm run e2e` against `npm run demo:production`, Chrome: 174 tests, 174 passed (`chromium`, `readonly`, `password` and `phone` projects). Every page and wizard step passed axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules and the best practice rules, none switched off, at 1280 and at 390 pixels. This is an automated scan, not a session with a screen reader.
+`npm run e2e` against `npm run demo:production`, Chrome: 179 tests, 179 passed (`chromium`, `readonly`, `password` and `phone` projects). Every page and wizard step passed axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules and the best practice rules, none switched off, at 1280 and at 390 pixels. This is an automated scan, not a session with a screen reader.
 
 `E2E_GROUP=firefox` and `E2E_GROUP=webkit` run the same suite on Firefox, desktop WebKit and WebKit with an iPhone 13 profile, with no retries. The counts are in the README and are checked in CI.
 
