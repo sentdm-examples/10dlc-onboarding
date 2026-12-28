@@ -11,7 +11,7 @@ const DATA = /\/api\/(profiles|market|catalog)/;
 async function holdReads(page: import('@playwright/test').Page) {
   await page.route(DATA, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, HOLD_MS));
-    await route.continue();
+    await route.continue().catch(() => undefined);
   });
 }
 
@@ -45,7 +45,6 @@ test('what is typed on every step while the first reads are in flight survives t
     await field(page, edit.label).fill('first try');
     await field(page, edit.label).fill(edit.value);
   }
-  await page.unroute(DATA);
   // Let every held answer land: the owner is picked once the market of the organization has been read.
   await expect(page.getByTestId('owner')).toHaveValue(PROFILE.birch, { timeout: 15_000 });
   await page.waitForLoadState('networkidle');
@@ -91,7 +90,7 @@ test('while the read of the business that is picked as the default is in flight,
   // The organization is read at once, and so shows a market. The read of the first business that has not started is held back.
   await page.route(/\/api\/market\?profile=/, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, HOLD_MS));
-    await route.continue();
+    await route.continue().catch(() => undefined);
   });
   // Every title the step shows is written down, so a step that shows for a moment and goes again is seen however short or long it stays.
   await page.addInitScript(() => {
@@ -108,7 +107,7 @@ test('while the read of the business that is picked as the default is in flight,
   await page.waitForTimeout(HOLD_MS + 500);
   expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(['1. Business identity']);
   await field(page, 'Legal business name').fill('Typed While The Default Loads LLC');
-  await page.unroute(/\/api\/market\?profile=/);
+  await page.waitForTimeout(HOLD_MS);
   await page.waitForLoadState('networkidle');
   await expect(field(page, 'Legal business name')).toHaveValue('Typed While The Default Loads LLC');
   await expect(page.getByRole('heading', { level: 2, name: '1. Business identity' })).toBeVisible();
