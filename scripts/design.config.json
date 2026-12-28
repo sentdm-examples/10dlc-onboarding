@@ -1,0 +1,208 @@
+{
+  "repo": "sentdm-examples/10dlc-onboarding",
+  "hero": {
+    "bannerAlt": "10DLC onboarding for Sent: a status board with Juniper Home Services in review, Harbor Bike Repair needing action and Maple Street Dental live, above the six steps of the registration wizard",
+    "title": "10DLC Onboarding for Sent",
+    "lead": "An open source US 10DLC registration wizard and status board on <a href=\"https://sent.dm\">Sent</a>: file a brand and a campaign, see where each one stands, and fix what comes back.",
+    "whatYouGet": [
+      "**Register** a US brand and campaign, checked against the compliance catalog before anything is sent.",
+      "**Follow** every sender profile and market on a status board, with signed webhooks or polling.",
+      "**Fix** a campaign in ACTION_NEEDED: the board says what to change, and only that field is sent."
+    ]
+  },
+  "pillsDir": "docs/assets",
+  "pills": [
+    {
+      "file": "pill-demo.svg",
+      "label": "Run the demo",
+      "href": "#run-it",
+      "primary": true
+    },
+    {
+      "file": "pill-lib.svg",
+      "label": "Use the library",
+      "href": "#use-the-library-in-your-code"
+    },
+    {
+      "file": "pill-docs.svg",
+      "label": "Docs",
+      "href": "docs/README.md"
+    },
+    {
+      "file": "pill-deploy.svg",
+      "label": "Deploy",
+      "href": "#deploy"
+    }
+  ],
+  "badges": [
+    {
+      "alt": "CI status",
+      "workflow": "ci.yml",
+      "label": "CI"
+    },
+    {
+      "alt": "Node.js 22.13 or later",
+      "label": "Node",
+      "value": "22.13+"
+    },
+    {
+      "alt": "TypeScript strict mode",
+      "label": "TypeScript",
+      "value": "strict"
+    },
+    {
+      "alt": "License MIT",
+      "label": "license",
+      "value": "MIT"
+    },
+    {
+      "alt": "Next.js 16",
+      "label": "Next.js",
+      "value": "16"
+    }
+  ],
+  "outline": [
+    {
+      "from": "docs/src/banner.src.svg",
+      "to": "docs/banner.svg"
+    }
+  ],
+  "flow": {
+    "title": "How a 10DLC registration is filed and reviewed",
+    "desc": "Nine numbered steps between four actors. Your app collects the brand and campaign. The console and library validate them against the compliance catalog and send the registration to Sent. Sent opens the US TEN_DLC market and files it with The Campaign Registry. The registry and carriers answer ACTIVE, ACTION_NEEDED or DECLINED. Sent posts a signed channel webhook, the console explains what to fix, and a corrected campaign goes back for review until the market is ACTIVE.",
+    "out": "docs/flow.svg",
+    "outNarrow": "docs/flow-narrow.svg",
+    "lanes": [
+      {
+        "label": "YOUR APP"
+      },
+      {
+        "label": "CONSOLE AND LIBRARY"
+      },
+      {
+        "label": "SENT",
+        "brand": true
+      },
+      {
+        "label": "REGISTRY AND CARRIERS"
+      }
+    ],
+    "steps": [
+      {
+        "from": 0,
+        "to": 1,
+        "text": "Collects brand and campaign",
+        "narrowLane": 0
+      },
+      {
+        "from": 1,
+        "to": 2,
+        "text": "Validates, then files it",
+        "narrowLane": 1
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "text": "Opens the market, files it",
+        "narrowLane": 2
+      },
+      {
+        "from": 3,
+        "to": 2,
+        "text": "ACTIVE, ACTION_NEEDED, DECLINED",
+        "narrowLane": 3,
+        "narrowText": "Review result"
+      },
+      {
+        "from": 2,
+        "to": 1,
+        "text": "Signed channel webhook",
+        "narrowLane": 2
+      },
+      {
+        "from": 1,
+        "to": 0,
+        "text": "Explains what to fix",
+        "narrowLane": 1
+      },
+      {
+        "from": 0,
+        "to": 2,
+        "text": "Sends the correction (PATCH)",
+        "narrowLane": 0
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "text": "Goes back for review",
+        "narrowLane": 2
+      },
+      {
+        "from": 2,
+        "to": 0,
+        "text": "channel.activated, market ACTIVE",
+        "narrowLane": 2
+      }
+    ]
+  },
+  "cards": {
+    "from": "docs/screenshots",
+    "out": "docs/cards",
+    "items": [
+      {
+        "file": "board.png",
+        "label": "Status board",
+        "caption": "One card for each market, sorted so what waits on you comes first."
+      },
+      {
+        "file": "wizard-identity.png",
+        "label": "Wizard",
+        "caption": "The wizard starts with the business identity and checks each field against the catalog."
+      },
+      {
+        "file": "wizard-review.png",
+        "label": "Review",
+        "caption": "The review lists what Sent would refuse and what reviewers look for, then shows the request."
+      },
+      {
+        "file": "campaign-fix.png",
+        "label": "Campaign editor",
+        "caption": "The campaign editor sends only the fields that changed after ACTION_NEEDED."
+      },
+      {
+        "file": "checklist.png",
+        "label": "Checklist",
+        "caption": "The checklist is built from the compliance catalog, with what the docs say about time and cost."
+      }
+    ]
+  },
+  "banner": {
+    "out": "docs/banner-mobile.svg",
+    "alt": "10DLC onboarding for Sent: a status board with Juniper Home Services in review, Harbor Bike Repair needing action and Maple Street Dental live, above the six steps of the registration wizard",
+    "desc": "A registration console. A brand and campaign are filed through Sent, and the review ends as ACTION_NEEDED, which the board explains, or live.",
+    "label": "10DLC ONBOARDING",
+    "title": [
+      "Register 10DLC,",
+      "then follow it."
+    ],
+    "subtitle": "File a brand and a campaign, then watch the review on a status board. TypeScript on Sent.",
+    "chips": [
+      "TypeScript",
+      "status board",
+      "wizard",
+      "webhooks",
+      "offline mock"
+    ],
+    "outcomes": [
+      {
+        "title": "Action needed",
+        "code": "ACTION_NEEDED"
+      },
+      {
+        "title": "Live",
+        "code": "ACTIVE",
+        "dashed": true
+      }
+    ]
+  }
+}

@@ -145,6 +145,8 @@ test('the README has one Render button and one Vercel button, both for this repo
   assert.equal(vercel.searchParams.get('repository-url'), REPOSITORY);
   assert.equal(vercel.searchParams.get('project-name'), '10dlc-onboarding');
   assert.equal(vercel.searchParams.get('repository-name'), '10dlc-onboarding');
+  assert.match(readme, /<img src="https:\/\/render\.com\/images\/deploy-to-render-button\.svg" alt="Deploy to Render" height="32">/);
+  assert.match(readme, /<img src="https:\/\/vercel\.com\/button" alt="Deploy with Vercel" height="32">/);
 });
 
 test('the Vercel button asks for what the app needs first and gets Postgres from the Neon integration', { skip }, () => {

@@ -42,7 +42,13 @@
     "lint": "biome lint .",
     "lint:prose": "tsx scripts/lint-prose.ts",
     "audit:deps": "npm audit --audit-level=high",
-    "check": "npm run typecheck && npm run lint && npm run lint:prose && npm test && npm run audit:deps"
+    "check": "npm run typecheck && npm run lint && npm run lint:prose && npm test && npm run audit:deps",
+    "outline": "node scripts/make-outline.mjs",
+    "banner": "node scripts/make-banner.mjs",
+    "flow": "node scripts/make-flow.mjs",
+    "pills": "node scripts/make-pills.mjs",
+    "cards": "node scripts/make-cards.mjs",
+    "design": "npm run outline && npm run banner && npm run flow && npm run pills && npm run cards"
   },
   "dependencies": {
     "@sentdm/sentdm": "^0.58.0",
@@ -60,6 +66,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "opentype.js": "^2.0.2",
     "tsx": "^4.19.0",
     "typescript": "^7.0.2",
     "yaml": "^2.9.1"

@@ -304,7 +304,7 @@ describe('the README', () => {
     const order: [string, RegExp][] = [
       ['who it is for', /^\*\*Who it is for\./m],
       ['looking for', /^Looking for:/m],
-      ['key integration files', /^Key Sent integration files/m],
+      ['key integration files', /^## Key Sent integration files$/m],
       ['run it', /^## Run it$/m],
       ['demo', /^## Demo$/m],
       ['how it works', /^## How it works$/m],
@@ -323,6 +323,12 @@ describe('the README', () => {
   test('is between 260 and 330 lines', { skip }, () => {
     const lines = text.split('\n').length;
     assert.ok(lines >= 260 && lines <= 330, `${lines} lines`);
+  });
+
+  test('shows five cards and the swimlane diagrams, and every local image exists', { skip }, () => {
+    assert.equal((text.match(/docs\/cards\/[a-z-]+\.png/g) ?? []).length, 5);
+    assert.ok(text.includes('docs/flow.svg') && text.includes('docs/flow-narrow.svg'));
+    for (const m of text.matchAll(/<(?:img|source) [^>]*(?:src|srcset)="(docs\/[^"]+)"/g)) assert.ok(existsSync(`${ROOT}${m[1]}`), m[1]);
   });
 
   test('has a Looking for sentence and a configuration table with no empty cell', { skip }, () => {
