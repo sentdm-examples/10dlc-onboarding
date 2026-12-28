@@ -156,7 +156,6 @@ export function Wizard() {
         body: { brand: campaignOnly ? undefined : normalizeBrand(saved.draft.brand), campaign: normalizeCampaign(saved.draft.campaign), profileId: saved.profileId || undefined, scenario: present ? undefined : saved.scenario, idempotencyKey: saved.key, campaignOnly },
       });
       setResult(answer);
-      requestAnimationFrame(() => heading.current?.focus());
     } catch (error) {
       if (error instanceof ApiError) setFailure({ message: error.message, steps: error.steps, issues: error.issues });
       else setFailure({ message: messageOf(error), steps: [], issues: [] });
@@ -186,6 +185,11 @@ export function Wizard() {
     const open = profiles.data.profiles.find((profile) => !profile.hasMarket);
     if (open) setSaved((now) => ({ ...now, profileId: open.id }));
   }, [ready, defaulted, marketNow, market.loading, profiles.data, saved.profileId, setSaved]);
+
+  // The heading of the result takes focus once it is on the page. Waiting a frame was not enough in Safari, which ran it before React had drawn the heading.
+  useEffect(() => {
+    if (result) heading.current?.focus();
+  }, [result]);
 
   const owner = profiles.data?.profiles.find((profile) => profile.id === saved.profileId);
   const typeLive = catalog.data?.types.find((entry) => entry.type === 'TEN_DLC')?.live;
