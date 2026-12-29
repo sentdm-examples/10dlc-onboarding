@@ -37,6 +37,13 @@ This client has no `allowWrites`, so it can only read. The bundled catalog in `s
 
 The live catalog is the authority: `getComplianceCatalog` reads it, and `validateBrand` takes whatever it returns.
 
+Sent applies four more rules to a US registration that neither the catalog nor the docs list. They came from the validation answers of `POST /v3/channels/sms` sent with `sandbox: true`, and `validateBrand` and `validateCampaign` check them too:
+
+- `state` is the two letter code, such as `NY`. A state written out, such as `New York`, is refused with `VALIDATION_001`.
+- `postal_code` is five digits. A ZIP+4 code is refused.
+- `country` and `ein_issuing_country` are matched to a country: a two letter code or a name Sent knows. The library warns about a name it cannot place, because Sent knows more names than the runtime does.
+- `volume` is a whole number that fits a 32 bit integer, so at most 2,147,483,647.
+
 ## 2. Choose the brand name with care
 
 The registration guide says the brand name should not be the official legal name. It is how customers know you: the name on your website and receipts, and the name that appears in your messages. The legal name has its own field, and it must match the name tied to the tax ID. `validateBrand` warns with `brand_name_is_legal_name` when the two are the same text with a company suffix.
