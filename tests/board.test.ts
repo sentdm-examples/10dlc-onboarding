@@ -445,3 +445,65 @@ describe('sortRows, campaignRow and readMarketRow', () => {
     assert.equal(row.stage.stage, 'not_started');
   });
 });
+
+// Recorded from a real account on 2026-12-29, with the names and ids made up. In the list read, a US TEN_DLC market that is not ACTIVE carries a placeholder status and says in
+// Sent's own words that its requirements were not checked. The market's own read is the one that says what is outstanding, and the board must show that one.
+describe('a list read that has not checked the market', () => {
+  const NOT_CHECKED = 'Compliance requirements have not been checked. Read GET /v3/channels/sms/US/TEN_DLC to check what is outstanding.';
+  const listed = (extra: Partial<SmsMarket>): SmsMarket => ({ country: 'US', number_type: 'TEN_DLC', status: 'PROVISIONING', reason_code: 'CHANNEL_011', reason: `Sent is setting this market up. ${NOT_CHECKED}`, ...extra });
+  const profile = (id: string, name: string, market: SmsMarket): SenderProfile => ({ id, name, channels: { sms: [market] } });
+  const outstanding: SmsMarket = {
+    country: 'US',
+    number_type: 'TEN_DLC',
+    status: 'ACTION_NEEDED',
+    reason_code: 'CHANNEL_001',
+    reason: 'Waiting on you: brand.legal_name, brand.tax_id, brand.tax_id_type and 18 more still outstanding. Send brand.legal_name, brand.tax_id, brand.tax_id_type and 7 more with PATCH /v3/channels/sms/US/TEN_DLC.',
+    compliance: { brand: { business_name: 'Cedar Pet Care' }, campaigns: [] },
+  };
+  const inReview: SmsMarket = {
+    country: 'US',
+    number_type: 'TEN_DLC',
+    status: 'ACTION_NEEDED',
+    reason_code: 'CHANNEL_001',
+    reason: 'Waiting on you: brand.legal_name still outstanding. Send it with PATCH /v3/channels/sms/US/TEN_DLC.',
+    compliance: { brand: { business_name: 'Harbor Bike Repair' }, campaigns: [{ id: 'c2822bc6-0000-4000-8000-000000000001', status: 'PENDING_REVIEW', use_cases: [{ use_case: 'CUSTOMER_CARE', sample_messages: ['x'] }], volume: '10000' }] },
+  };
+  const profiles = [
+    profile('00000000-0000-4000-8000-0000000000a1', 'Cedar Pet Care', listed({})),
+    profile('00000000-0000-4000-8000-0000000000a2', 'Harbor Bike Repair', listed({ status: 'PENDING_REVIEW', reason_code: 'CHANNEL_009', reason: `Your campaign c2822bc6 is awaiting submission or review by The Campaign Registry and the carriers. ${NOT_CHECKED}` })),
+    profile('00000000-0000-4000-8000-0000000000a3', 'Maple Street Dental', listed({ status: 'PROVISIONING' })),
+  ];
+  const reads: string[] = [];
+  const api = () =>
+    fakeApi({
+      getChannels: async () => ({ sms: [] }),
+      listSenderProfiles: async () => ({ profiles, pagination: { has_more: false, total_count: 3 } }),
+      getMarket: async (_country, _type, profileId) => {
+        reads.push(String(profileId));
+        if (profileId === profiles[0]?.id) return outstanding;
+        if (profileId === profiles[1]?.id) return inReview;
+        return { ...(profiles[2]?.channels?.sms?.[0] as SmsMarket), reason: 'Sent is setting this market up. Nothing is needed from you.' };
+      },
+    });
+
+  test('shows what the market says when read on its own, not the placeholder of the list', async () => {
+    const board = await buildBoard(api());
+    const cedar = rowOf(board.rows, 'Cedar Pet Care');
+    assert.deepEqual([cedar.status, cedar.reasonCode, cedar.checked, cedar.stage.waitingOn], ['ACTION_NEEDED', 'CHANNEL_001', true, 'you']);
+    assert.match(cedar.reason ?? '', /Waiting on you: brand\.legal_name/);
+    assert.doesNotMatch(cedar.reason ?? '', /have not been checked/);
+  });
+
+  test('a market whose list status was PENDING_REVIEW is ACTION_NEEDED when its own read says so, with the campaign still in review', async () => {
+    const harbor = rowOf((await buildBoard(api())).rows, 'Harbor Bike Repair');
+    assert.deepEqual([harbor.status, harbor.reasonCode, harbor.checked], ['ACTION_NEEDED', 'CHANNEL_001', true]);
+    assert.deepEqual(harbor.campaigns.map((entry) => entry.status), ['PENDING_REVIEW']);
+  });
+
+  test('a market that is set up by Sent stays PROVISIONING, and every market that is not ACTIVE is read once on its own path', async () => {
+    reads.length = 0;
+    const board = await buildBoard(api());
+    assert.equal(rowOf(board.rows, 'Maple Street Dental').status, 'PROVISIONING');
+    assert.deepEqual([...reads].sort(), profiles.map((entry) => entry.id).sort());
+  });
+});
