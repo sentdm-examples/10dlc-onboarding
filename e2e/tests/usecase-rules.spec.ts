@@ -120,7 +120,7 @@ test('rules the form cannot reach, through the validate route', async ({ page })
   r = await post({ use_cases: [{ use_case: 'MARKETING', sample_messages: Array.from({ length: 6 }, (_, i) => `Juniper Home Services: promo number ${i}. Reply STOP to opt out.`) }] });
   expect(r.campaign.issues.find((i) => i.code === 'too_many_samples')?.message).toBe('6 sample messages are listed and the limit is 5 across the campaign.');
   // volume edge cases
-  for (const [v, ok] of [['1', true], ['1999', true], ['2000', true], [' 1000 ', true], [1000, true], ['0', false], ['00', false], ['', false], ['１２３', false], ['999999999999999', true], ['9007199254740993', false]] as const) {
+  for (const [v, ok] of [['1', true], ['1999', true], ['2000', true], [' 1000 ', true], [1000, true], ['0', false], ['00', false], ['', false], ['１２３', false], ['2147483647', true], ['2147483648', false], ['999999999999999', false], ['9007199254740993', false]] as const) {
     const res = await post({ volume: v as never });
     const bad = res.campaign.issues.some((i) => i.path === 'campaign.volume' && i.severity === 'error');
     expect(bad, `volume ${JSON.stringify(v)}`).toBe(!ok);

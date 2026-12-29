@@ -167,3 +167,12 @@ test('the env link of the Vercel button points at a heading that exists', { skip
   assert.equal(link.origin + link.pathname, `${REPOSITORY}/blob/main/docs/going-live.md`);
   assert.match(read('docs/going-live.md'), new RegExp(`^### ${link.hash.slice(1)}$`, 'im'));
 });
+
+test('no deploy file and no button turns on CONSOLE_SANDBOX_WRITES, and .env.example has it commented out', () => {
+  for (const name of ['render.yaml', 'vercel.json', 'Dockerfile']) assert.ok(!read(name).includes('CONSOLE_SANDBOX_WRITES'), name);
+  const buttons = read('README.md').match(/https:\/\/(?:render|vercel)\.com\/[^")\s]+/g) ?? [];
+  assert.ok(buttons.length >= 2);
+  for (const link of buttons) assert.ok(!decodeURIComponent(link).includes('CONSOLE_SANDBOX_WRITES'), link);
+  assert.match(read('.env.example'), /^# CONSOLE_SANDBOX_WRITES=false$/m);
+  assert.doesNotMatch(read('.env.example'), /^CONSOLE_SANDBOX_WRITES=/m);
+});

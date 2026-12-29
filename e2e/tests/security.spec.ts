@@ -72,7 +72,7 @@ test('the session never holds the key, a secret or a password, and every page ca
   expect(text).not.toContain(WEBHOOK_SECRET);
   expect(text).not.toMatch(/whsec|api.?key|secret|password/i);
   const body = JSON.parse(text) as Record<string, unknown>;
-  expect(Object.keys(body).sort()).toEqual(['authRequired', 'locked', 'mockControls', 'mode', 'name', 'readOnly', 'sandbox', 'signedIn', 'store', 'webhookConfigured', 'webhookUrl', 'writes']);
+  expect(Object.keys(body).sort()).toEqual(['authRequired', 'locked', 'mockControls', 'mode', 'name', 'readOnly', 'sandbox', 'sandboxWrites', 'signedIn', 'store', 'webhookConfigured', 'webhookUrl', 'writes']);
   expect(body.mode).toBe('demo');
   expect(body.writes).toBe(true);
   expect(answer.headers()['cache-control']).toBe('no-store');

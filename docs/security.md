@@ -4,7 +4,7 @@ What the code checks, and where.
 
 ## A real key never writes
 
-A registration filed with The Campaign Registry cannot be taken back, so the console files only into the offline mock. With a real key it sends no write at all, except a sandbox write when you set `CONSOLE_SANDBOX_WRITES=true`.
+A registration filed with The Campaign Registry cannot be taken back, so the console files only into the offline mock. With a real key it sends no write at all, except a sandbox write when you set `CONSOLE_SANDBOX_WRITES=true`. That setting is opt in and off by default, and neither `render.yaml`, `vercel.json`, the Dockerfile nor the Vercel button sets it, so a first deploy sends no write of any kind. A test in `tests/deploy.test.ts` keeps it out of those files.
 
 | Protection | Where | Result |
 | --- | --- | --- |

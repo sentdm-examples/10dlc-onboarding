@@ -11,7 +11,7 @@ Pages that answer a question:
 - [How do I register 10DLC campaigns for each customer of a platform?](how-do-i-register-10dlc-campaigns-for-each-customer-of-a-platform.md): sender profiles, `x-profile-id`, inherited and dedicated registrations
 - [What do carriers require for 10DLC opt in and help messages?](what-do-carriers-require-for-10dlc-opt-in-and-help-messages.md): the opt in form, the three autoresponses and the checks that find gaps
 - [How long does 10DLC approval take?](how-long-does-10dlc-approval-take.md): what the Sent docs say about each wait, and how to be told when it ends
-- [How do I test 10DLC registration without filing?](how-do-i-test-10dlc-registration-without-filing.md): the offline mock, scripted lifecycles, `sandbox` and the read only guard
+- [How do I test 10DLC registration without filing?](how-do-i-test-10dlc-registration-without-filing.md): the offline mock, scripted lifecycles, `sandbox`, the sandbox mode of the console on a real key and the read only guard
 - [How do I follow 10DLC status changes with webhooks or polling?](how-do-i-follow-10dlc-status-changes-with-webhooks-or-polling.md): the `channel` events, signature checks, deduplication and `watchMarket`
 
 Reference:
