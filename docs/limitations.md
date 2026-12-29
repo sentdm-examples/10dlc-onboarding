@@ -15,7 +15,7 @@ What the console and the library cover, and what is outside their scope. Each fa
 
 ## What they do not do
 
-1. The console files nothing with a real account. With a real key it reads, and it shows each write as a curl command with `sandbox` set. Registrations are made against the offline mock only.
+1. The console files nothing with a real account. With a real key it reads, and it shows each write as a curl command with `sandbox` set. With `CONSOLE_SANDBOX_WRITES=true` it also sends each write with `sandbox: true`, so Sent validates it and answers, and nothing is filed. Registrations are filed only into the offline mock.
 2. They do not provision numbers. Numbers are acquired by Sent after the carriers approve a campaign, and adding numbers to a campaign is a separate Sent endpoint that this repository does not call.
 3. They do not upload documents. Markets that ask for documents list them in the checklist, and the files go to Sent in a multipart request that is outside this repository.
 4. They do not register RCS or WhatsApp. Those channels have their own statuses and their own registrations at Sent.

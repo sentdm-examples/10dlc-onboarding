@@ -130,9 +130,19 @@ describe('the Sent SDK and the Sent address', () => {
     assert.match(text, /if \(!writesAllowed\) throw new WritesDisabledError/);
   });
 
-  test('the runtime lets only the offline mock write', () => {
-    assert.match(read('src/runtime.ts'), /const writesAllowed = config\.mode === 'demo' && env\.CONSOLE_READ_ONLY !== 'true'/);
+  test('the runtime lets only the offline mock file, and a real key only sandbox write', () => {
+    const runtime = read('src/runtime.ts');
+    assert.match(runtime, /const sandboxOnly = config\.mode === 'live' && config\.sandboxWrites && !readOnly/);
+    assert.match(runtime, /const writesAllowed = \(config\.mode === 'demo' && !readOnly\) \|\| sandboxOnly/);
+    assert.match(runtime, /allowWrites: writesAllowed, sandbox: sandboxOnly \|\|/);
     assert.match(read('src/config.ts'), /isLoopbackUrl\(baseUrl\) \? 'demo' : 'live'/);
+    assert.match(read('src/config.ts'), /sandboxWrites: sandboxWritesRaw === 'true'/);
+  });
+
+  test('a sandbox write must be confirmed by Sent with X-Sandbox: true', () => {
+    const text = read('src/sent-client.ts');
+    assert.match(text, /if \(sandbox && response\.headers\.get\('x-sandbox'\) !== 'true'\)/);
+    assert.match(text, /SANDBOX_NOT_CONFIRMED/);
   });
 });
 

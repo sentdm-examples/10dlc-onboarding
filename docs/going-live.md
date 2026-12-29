@@ -1,6 +1,6 @@
 # Going live
 
-From the offline demo to the status board on a real key, then the webhook, then a host. The console reads your account with a real key and never writes to it.
+From the offline demo to the status board on a real key, then the webhook, then a host. The console reads your account with a real key and never files anything in it.
 
 ## 1. From `.env` to the board on a real key
 
@@ -16,7 +16,7 @@ The mode follows from the key and the address:
 | --- | --- | --- |
 | `unconfigured` | No `SENT_DM_API_KEY` | None. The checklist works from the bundled catalog. |
 | `demo` | `SENT_BASE_URL` on a loopback address | To the mock of Sent only. |
-| `live` | A key and any other address | None. |
+| `live` | A key and any other address | None. With `CONSOLE_SANDBOX_WRITES=true`, sandbox writes only: Sent validates each request and files nothing. |
 
 ## 2. Settings
 
@@ -34,7 +34,8 @@ The mode follows from the key and the address:
 | `PUBLIC_BASE_URL` | The public address with no path, such as `https://onboarding.example.com`. It falls back to the address Vercel or Render sets. The activity page shows the webhook address built from it. |
 | `BOARD_MAX_PROFILES` | The most sender profiles the board reads, 1 to 500, default 50. |
 | `CONSOLE_NAME` | The name in the top bar, at most 60 characters. |
-| `CONSOLE_READ_ONLY` | `true` makes a demo console read only too. |
+| `CONSOLE_SANDBOX_WRITES` | `true` lets a console on a real key send the wizard's and the editor's writes with `sandbox: true`. Sent validates the request and answers, and nothing is filed. Off by default. |
+| `CONSOLE_READ_ONLY` | `true` makes a demo console read only too, and keeps `CONSOLE_SANDBOX_WRITES` from taking effect. |
 | `PORT` | The port of the server, 3000 by default. |
 
 A bad value stops the server at start with a message that names it.

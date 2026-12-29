@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { buildBoard, type Board, readMarketRow } from './board';
+import { buildBoard, type Board, marketRow, readMarketRow } from './board';
 import { parseCatalog, type TenDlcSpec, tenDlcSpec } from './catalog';
 import { GB_CATALOG_DATA, US_CATALOG_DATA } from './catalog-fixtures';
 import { buildChecklist } from './checklist';
@@ -12,7 +12,8 @@ import { addCampaignToMarket, fixCampaign, planCampaignFix, registerTenDlc, Vali
 import { buildOpenMarketBody, curlOf, previewRequest } from './requests';
 import type { Runtime } from './runtime';
 import { samePassword } from './sessions';
-import type { Campaign, ChannelEvent, ComplianceCatalog, SenderProfile } from './types';
+import type { RegistrationApi } from './sent-client';
+import type { Campaign, ChannelEvent, ComplianceCatalog, SenderProfile, SmsMarket } from './types';
 import { campaignTier, DEFAULT_SPEC, validateBrand, validateCampaign, type BrandDraft, type CampaignDraft } from './validate';
 import { USE_CASE_HELP } from './wizard';
 
@@ -112,6 +113,8 @@ export interface SessionInfo {
   writes: boolean;
   readOnly: boolean;
   sandbox: boolean;
+  // True when a real key may write and every write is a sandbox write: Sent validates it and applies nothing.
+  sandboxWrites: boolean;
   authRequired: boolean;
   signedIn: boolean;
   locked: boolean;
@@ -132,6 +135,7 @@ function sessionInfo(rt: Runtime, req: Request): SessionInfo {
     writes: rt.writesAllowed,
     readOnly: !rt.writesAllowed,
     sandbox: rt.config.sandbox,
+    sandboxWrites: rt.sandboxOnly,
     authRequired,
     signedIn: !authRequired || rt.sessions?.valid(req.headers.get('cookie'), Date.now()) === true,
     locked: isLocked(rt),
@@ -150,6 +154,23 @@ const sentError = (error: SentApiError): Response => {
 function need<T>(value: T | null, rt: Runtime): T {
   if (value === null) throw new HttpError(409, rt.config.mode === 'unconfigured' ? 'Set SENT_DM_API_KEY, or run npm run demo, to read an account.' : 'No Sent client.');
   return value;
+}
+
+// The answer of a sandbox write. It is what Sent made up for the request, so nothing was filed and the stored market is not read again: the row is built from the answer.
+async function sandboxAnswer(api: RegistrationApi, profileId: string | undefined, market: SmsMarket) {
+  const owner = profileId ? await api.getSenderProfile(profileId) : null;
+  const campaign = market.compliance?.campaign ?? market.compliance?.campaigns?.[0] ?? null;
+  return {
+    row: marketRow(owner ?? (profileId ? { id: profileId } : null), market),
+    sent: {
+      status: market.status ?? null,
+      reasonCode: market.reason_code ?? null,
+      reason: market.reason ?? null,
+      brandName: market.compliance?.brand?.business_name?.trim() ?? null,
+      useCases: (campaign?.use_cases ?? []).map((entry) => entry.use_case),
+      volume: campaign?.volume ?? null,
+    },
+  };
 }
 
 async function mockPost(rt: Runtime, path: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -319,6 +340,7 @@ const routes: Route[] = [
             ? await addCampaignToMarket(api, { campaign, profileId, idempotencyKey, brandName: (await api.getMarket('US', 'TEN_DLC', profileId))?.compliance?.brand?.business_name ?? undefined })
             : await registerTenDlc(api, { brand, campaign, profileId, idempotencyKey });
         cached.clear();
+        if (rt.sandboxOnly) return json({ ok: true, sandbox: true, ...(await sandboxAnswer(api, profileId, done.market)), warnings: done.issues.filter((issue) => issue.severity === 'warning') }, 202);
         const { row } = await readMarketRow(api, profileId ?? null);
         return json({ ok: true, row, warnings: done.issues.filter((issue) => issue.severity === 'warning') }, 202);
       } catch (error) {
@@ -367,6 +389,7 @@ const routes: Route[] = [
         if (!existing) return json({ error: 'not_found', message: 'That campaign is not one of the market\u2019s campaigns.' }, 404);
         const done = await fixCampaign(api, existing, { campaignId, profileId, edited, idempotencyKey: text(body.idempotencyKey, 'idempotencyKey') ?? `fix-${randomUUID()}`, brandName: market?.compliance?.brand?.business_name ?? undefined });
         cached.clear();
+        if (rt.sandboxOnly) return json({ ok: true, sandbox: true, ...(await sandboxAnswer(api, profileId, done.market)), changes: done.changes, warnings: done.issues.filter((issue) => issue.severity === 'warning') });
         const { row } = await readMarketRow(api, profileId ?? null);
         return json({ ok: true, row, changes: done.changes, warnings: done.issues.filter((issue) => issue.severity === 'warning') });
       } catch (error) {

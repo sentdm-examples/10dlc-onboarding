@@ -43,6 +43,9 @@ interface Saved {
 interface Result {
   row: BoardRow;
   warnings: Issue[];
+  // Set when Sent validated the request in sandbox mode and filed nothing. `sent` is what it answered.
+  sandbox?: boolean;
+  sent?: { status: string | null; reasonCode: string | null; reason: string | null; brandName: string | null; useCases: string[]; volume: string | null };
 }
 
 const newKey = (): string => `register-${crypto.randomUUID()}`;
@@ -234,20 +237,69 @@ export function Wizard() {
   if (result) {
     return (
       <div className="band pad stack" data-testid="result">
-        <p className="eyebrow">Registration filed</p>
-        <h1 ref={heading} tabIndex={-1}>
-          {result.row.owner}: {result.row.explanation.headline}
-        </h1>
-        <div className="pills">
-          <StatusPill status={result.row.status} />
-          <StagePill stage={result.row.stage.stage} label={result.row.stage.label} />
-        </div>
-        <p>{result.row.explanation.meaning}</p>
-        <ol className="steps">
-          {result.row.explanation.steps.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
+        {result.sandbox && result.sent ? (
+          <>
+            <p className="eyebrow">Checked by Sent, nothing filed</p>
+            <h1 ref={heading} tabIndex={-1}>
+              Sent accepted this registration in sandbox mode
+            </h1>
+            <p>Sent checked the request against its own rules and answered as if it had accepted it. Nothing was filed with The Campaign Registry and nothing changed in your account.</p>
+            <section className="card stack" aria-labelledby="sandbox-answer-title" data-testid="sandbox-answer">
+              <h2 id="sandbox-answer-title">What Sent answered</h2>
+              <dl className="facts">
+                <div>
+                  <dt>Status</dt>
+                  <dd>
+                    {result.sent.status ?? 'none'}
+                    {result.sent.reasonCode ? ` (${result.sent.reasonCode})` : ''}
+                  </dd>
+                </div>
+                {result.sent.reason && (
+                  <div>
+                    <dt>Sent says</dt>
+                    <dd>{result.sent.reason}</dd>
+                  </div>
+                )}
+                {result.sent.brandName && (
+                  <div>
+                    <dt>Brand</dt>
+                    <dd>{result.sent.brandName}</dd>
+                  </div>
+                )}
+                {result.sent.useCases.length > 0 && (
+                  <div>
+                    <dt>Use cases</dt>
+                    <dd>{result.sent.useCases.join(', ')}</dd>
+                  </div>
+                )}
+                {result.sent.volume && (
+                  <div>
+                    <dt>Messages per day</dt>
+                    <dd>{result.sent.volume}</dd>
+                  </div>
+                )}
+              </dl>
+              <p className="muted">The answer is made up for this request, so its status and identifiers refer to nothing stored. To file it for real, send the same request without sandbox true. A filed registration cannot be taken back.</p>
+            </section>
+          </>
+        ) : (
+          <>
+            <p className="eyebrow">Registration filed</p>
+            <h1 ref={heading} tabIndex={-1}>
+              {result.row.owner}: {result.row.explanation.headline}
+            </h1>
+            <div className="pills">
+              <StatusPill status={result.row.status} />
+              <StagePill stage={result.row.stage.stage} label={result.row.stage.label} />
+            </div>
+            <p>{result.row.explanation.meaning}</p>
+            <ol className="steps">
+              {result.row.explanation.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </>
+        )}
         {result.warnings.length > 0 && (
           <section aria-label="What reviewers look for">
             <h2>What reviewers look for</h2>
@@ -487,7 +539,7 @@ export function Wizard() {
           {blocked && <p className="notice bad">Fix the errors above first. Sent would refuse this request.</p>}
           {session?.writes ? (
             <>
-              {!present && (
+              {!present && session.mockControls && (
                 <label className="field narrow">
                   <span className="label">Script the mock of Sent follows</span>
                   <select value={saved.scenario} onChange={(event) => setSaved((now) => ({ ...now, scenario: event.target.value }))} data-testid="scenario">
@@ -499,7 +551,7 @@ export function Wizard() {
               )}
               <div className="actions">
                 <button type="button" className="btn primary" disabled={blocked || submitting} onClick={submit} data-testid="submit">
-                  {submitting ? 'Sending' : campaignOnly ? 'Add the campaign' : 'File the registration'}
+                  {submitting ? 'Sending' : session.sandboxWrites ? (campaignOnly ? 'Validate the campaign with Sent' : 'Validate the registration with Sent') : campaignOnly ? 'Add the campaign' : 'File the registration'}
                 </button>
               </div>
             </>

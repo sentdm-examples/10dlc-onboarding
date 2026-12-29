@@ -82,6 +82,8 @@ console.log(curlOf(previewRequest({ method: 'POST', path: '/v3/channels/sms', bo
 
 A client made without `allowWrites: true` is read only. Its write methods throw `WritesDisabledError` before any request leaves the process. The console builds its client this way and allows writes only in demo mode, so a real key never changes a brand or a campaign from here: it reads the board and nothing else. Setting `CONSOLE_READ_ONLY=true` makes the demo read only as well.
 
+To see what Sent says about the wizard's request on a real account, set `CONSOLE_SANDBOX_WRITES=true` next to the key. The console then sends each write with `sandbox: true`, shows the answer on the result page, and treats an answer without `X-Sandbox: true` as an error. Sent refuses a bad value with the same `VALIDATION_001` as a live request and names the field, so the page lists what to fix. Nothing is filed.
+
 ```ts
 import { createRegistrationApi, WritesDisabledError } from './src/index';
 

@@ -64,7 +64,7 @@ Yes, two ways. The offline mock in this repository answers the 10DLC endpoints a
 
 ## Does the console file anything with my real key?
 
-No. A real key makes the console read only, and the library client throws `WritesDisabledError` for every write unless it is made with `allowWrites: true`. The console writes only to the offline mock. See [Security](security.md).
+No. A real key makes the console read only, and the library client throws `WritesDisabledError` for every write unless it is made with `allowWrites: true`. The console files only into the offline mock. With `CONSOLE_SANDBOX_WRITES=true` a console on a real key sends its writes with `sandbox: true`: Sent validates them and applies nothing. See [Security](security.md).
 
 ## How do I know when a status changes?
 

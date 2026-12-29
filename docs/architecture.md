@@ -75,15 +75,16 @@ Other files: `app/api/[...path]/route.ts` hands every `/api` request to the rout
 | --- | --- | --- |
 | `unconfigured` | No `SENT_DM_API_KEY` | Says what to set and shows the checklist from the bundled catalog. |
 | `demo` | A key, and `SENT_BASE_URL` on a loopback address, which is the mock | Reads and writes, because writes land in the mock. |
-| `live` | A key for a real account | Reads only. |
+| `live` | A key for a real account | Reads only. With `CONSOLE_SANDBOX_WRITES=true` it also sends each write with `sandbox: true`, so Sent validates it and files nothing. |
 
 ## The write guard
 
-A registration cannot be taken back once it is with The Campaign Registry, so a real key never writes from the console. Three layers enforce it:
+A registration cannot be taken back once it is with The Campaign Registry, so a real key never files one from the console. Four layers enforce it:
 
-1. `src/runtime.ts` makes the client with `allowWrites` only in demo mode, and only when `CONSOLE_READ_ONLY` is not `true`.
+1. `src/runtime.ts` makes the client with `allowWrites` only in demo mode, or in live mode when `CONSOLE_SANDBOX_WRITES` is `true`, and only when `CONSOLE_READ_ONLY` is not `true`. In live mode the client is made with `sandbox: true`, always.
 2. `src/sent-client.ts` throws `WritesDisabledError` from every write method of a client that has no `allowWrites`, before any request leaves the process.
-3. `src/api.ts` answers `403` with `writes_disabled` on a write route when writes are not allowed, and the pages show the request as a curl command with `sandbox` set, to copy.
+3. A write sent with `sandbox: true` is an error unless Sent answers with `X-Sandbox: true`: an answer without it may mean the request was applied, and the client says so with `SANDBOX_NOT_CONFIRMED`.
+4. `src/api.ts` answers `403` with `writes_disabled` on a write route when writes are not allowed, and the pages show the request as a curl command with `sandbox` set, to copy.
 
 ## Data flow
 

@@ -39,7 +39,7 @@ Needs Node.js 22.13 or later.
 1. Clone it and install: `git clone https://github.com/sentdm-examples/10dlc-onboarding.git && cd 10dlc-onboarding && npm install`
 2. Try it offline: `npm run demo`. Open the address it prints. Nine fictional businesses are on the board, from live to declined. It needs no account, no key and no `.env`, and it files nothing.
 3. Read your own account: copy `.env.example` to `.env`, set `SENT_DM_API_KEY`, and run `npm run board`. The terminal shows every sender profile and market with its stage. The command only reads.
-4. Open the console on your account: `npm run dev`. With a real key it only reads, so it cannot file or change a registration.
+4. Open the console on your account: `npm run dev`. With a real key it only reads, so it cannot file or change a registration. To try the wizard against your real account without filing anything, set `CONSOLE_SANDBOX_WRITES=true`: the console then sends each registration with `sandbox: true`, Sent validates it and answers, and nothing is filed.
 
 ## Use the library in your code
 
@@ -123,7 +123,8 @@ Set the first two to read your account. The others are optional, and `.env.examp
 | `DATABASE_URL` or `POSTGRES_URL` | Optional. A Postgres database that keeps the received events over a restart. |
 | `SENT_BASE_URL` | Optional. Another API address, such as the offline mock. A loopback address turns on writes to the mock. |
 | `SENT_SANDBOX` | Optional. `true` makes the library's writes ask Sent to validate and apply nothing. |
-| `CONSOLE_READ_ONLY` | Optional. `true` keeps the console read only even against the mock. |
+| `CONSOLE_SANDBOX_WRITES` | Optional. `true` lets the console of a real account send its writes with `sandbox: true`, and checks that Sent confirms it with `X-Sandbox: true`. Never a write without it. |
+| `CONSOLE_READ_ONLY` | Optional. `true` keeps the console read only even against the mock, and turns off `CONSOLE_SANDBOX_WRITES`. |
 | `BOARD_MAX_PROFILES` | Optional. How many sender profiles the board reads, 1 to 500. Default 50. |
 
 `TRUST_PROXY`, `PUBLIC_BASE_URL`, `CONSOLE_NAME` and `PORT` are in [going live](docs/going-live.md).
@@ -214,7 +215,7 @@ Every folder, and the files that decide what the app does.
 
 Details are in [docs/security.md](docs/security.md). [SECURITY.md](SECURITY.md) says how to report a problem.
 
-- With a real key the console only reads. The Sent client it makes cannot write, and its write routes answer 403, so a registration is never filed from it.
+- With a real key the console only reads, unless `CONSOLE_SANDBOX_WRITES=true`. Then every write goes out with `sandbox: true`, an answer without `X-Sandbox: true` is an error, and Sent files nothing. A registration is never filed from the console.
 - A live key in production needs `CONSOLE_PASSWORD`. Without one the console refuses to show the account.
 - A webhook is read only after its signature matches over the raw bytes within five minutes, and it is recorded once under its `webhook-id`. Only a redacted copy is kept: no tax id, no address, no contact.
 - State changing routes check the origin, are rate limited per address and validate every field. A content security policy allows only the console's own origin.
@@ -238,7 +239,7 @@ No. `npm run demo` runs the console and a mock of Sent in one command with no ke
 
 **Can it register a brand on my real account?**
 
-The console never writes to a real account: a registration is filed with The Campaign Registry and cannot be taken back. The library can, when you create a client with `allowWrites: true`, and `sandbox: true` makes Sent validate the request and apply nothing.
+The console never files a registration in a real account: a registration is filed with The Campaign Registry and cannot be taken back. With `CONSOLE_SANDBOX_WRITES=true` it sends the wizard's request with `sandbox: true` and shows what Sent answers. The library can file, when you create a client with `allowWrites: true` and `sandbox: false`, and `sandbox: true` makes Sent validate the request and apply nothing.
 
 **How do I register a brand and a campaign?**
 
@@ -270,7 +271,7 @@ Register a webhook for `channel` events, inheritable for sender profiles. `npm r
 
 **How do I test without filing anything?**
 
-Run the mock with `npm run mock:sent`, or pass `sandbox: true` on a write. The console itself only writes to the mock.
+Run the mock with `npm run mock:sent`, or pass `sandbox: true` on a write. The console writes to the mock, or to a real account in sandbox mode.
 
 ## Questions the docs answer
 

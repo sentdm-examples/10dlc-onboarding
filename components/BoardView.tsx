@@ -154,9 +154,11 @@ export function BoardView() {
           <h1>Where each registration stands</h1>
           <p className="lede">One row for every market of your organization and of each sender profile. Status lives on the market, so a profile can be live in one country and in review in another.</p>
         </div>
-        {session?.readOnly && session.mode === 'live' && (
+        {session?.mode === 'live' && (
           <p className="notice info" data-testid="read-only">
-            Read only: this console never files or changes a registration in your account.
+            {session.sandboxWrites
+              ? 'Sandbox: the wizard sends a registration with sandbox true. Sent validates it, answers, and files nothing in your account.'
+              : 'Read only: this console never files or changes a registration in your account.'}
           </p>
         )}
       </div>

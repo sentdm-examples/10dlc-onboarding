@@ -570,6 +570,7 @@ describe('the console says what it is', () => {
       writes: true,
       readOnly: false,
       sandbox: true,
+      sandboxWrites: false,
       authRequired: false,
       signedIn: true,
       locked: false,
@@ -587,7 +588,7 @@ describe('the console says what it is', () => {
 
   test('live and unconfigured', async () => {
     const one = (await call(live, 'GET', '/api/session')).body;
-    assert.deepEqual([one.mode, one.writes, one.readOnly, one.mockControls, one.webhookConfigured], ['live', false, true, false, false]);
+    assert.deepEqual([one.mode, one.writes, one.readOnly, one.sandboxWrites, one.mockControls, one.webhookConfigured], ['live', false, true, false, false, false]);
     const two = (await call(bare, 'GET', '/api/session')).body;
     assert.deepEqual([two.mode, two.writes, two.readOnly], ['unconfigured', false, true]);
   });
@@ -1127,5 +1128,105 @@ describe('statesOf', () => {
     assert.deepEqual(state?.state.history.map((entry) => entry.event), ['channel.submitted', 'channel.activated']);
     assert.equal(state?.state.stage.canSend, true);
     assert.deepEqual(input, copy);
+  });
+});
+
+// The one write a real key may make: with CONSOLE_SANDBOX_WRITES=true every write goes out with sandbox true, and Sent validates it and applies nothing. The offline mock stands in for
+// Sent here. It is reached as 0.0.0.0, which is not loopback by name, so the console takes it for a real address and runs in live mode.
+describe('a live key with CONSOLE_SANDBOX_WRITES=true', () => {
+  const via = `http://0.0.0.0:${sent.port}`;
+  const SANDBOX = { SENT_DM_API_KEY: MOCK_API_KEY, SENT_BASE_URL: via, CONSOLE_SANDBOX_WRITES: 'true' };
+  const open = async (extra: Record<string, string> = {}): Promise<Runtime> => {
+    const rt = await createRuntime({ ...SANDBOX, ...extra });
+    rt.limiters.write = createLimiter(100_000, 60_000);
+    rt.limiters.read = createLimiter(100_000, 60_000);
+    return rt;
+  };
+
+  test('the console is live, may write, and says that every write is a sandbox write', async () => {
+    const rt = await open();
+    assert.equal(rt.config.mode, 'live');
+    assert.equal(rt.writesAllowed, true);
+    assert.equal(rt.sandboxOnly, true);
+    assert.equal(rt.api?.writesAllowed, true);
+    assert.equal(rt.api?.sandbox, true);
+    assert.equal(rt.mockControl, null);
+    const info = (await call(rt, 'GET', '/api/session')).body;
+    assert.deepEqual([info.mode, info.writes, info.readOnly, info.sandboxWrites, info.mockControls], ['live', true, false, true, false]);
+  });
+
+  test('the setting does nothing without it, with false, with CONSOLE_READ_ONLY, or for a real address that is not set up for it', async () => {
+    for (const extra of [{ CONSOLE_SANDBOX_WRITES: 'false' }, { CONSOLE_READ_ONLY: 'true' }] as Record<string, string>[]) {
+      const rt = await open(extra);
+      assert.equal(rt.writesAllowed, false, JSON.stringify(extra));
+      assert.equal(rt.sandboxOnly, false);
+      assert.equal(rt.api?.writesAllowed, false);
+    }
+    const unset = await createRuntime({ SENT_DM_API_KEY: MOCK_API_KEY, SENT_BASE_URL: via });
+    assert.equal(unset.writesAllowed, false);
+    assert.equal(unset.api?.writesAllowed, false);
+    const demoToo = await createRuntime({ ...BASE, CONSOLE_SANDBOX_WRITES: 'true' });
+    assert.equal(demoToo.sandboxOnly, false);
+    assert.equal(demoToo.api?.sandbox, false);
+    const bareToo = await createRuntime({ CONSOLE_SANDBOX_WRITES: 'true' });
+    assert.equal(bareToo.writesAllowed, false);
+    await assert.rejects(createRuntime({ ...SANDBOX, CONSOLE_SANDBOX_WRITES: 'yes' }), /CONSOLE_SANDBOX_WRITES must be true or false/);
+  });
+
+  test('a registration goes out with sandbox true, Sent validates it, and the account is unchanged', async () => {
+    await reset();
+    const rt = await open();
+    const ids = await profiles(rt);
+    const before = JSON.stringify((await call(rt, 'GET', `/api/market?profile=${ids['Birch Law Office']}`)).body.row);
+    sent.requests.length = 0;
+    const answer = await call(rt, 'POST', '/api/register', { body: { ...draft(), profileId: ids['Birch Law Office'], idempotencyKey: 'sandbox-register-1' } });
+    assert.equal(answer.status, 202);
+    assert.equal(answer.body.sandbox, true);
+    assert.equal(answer.body.sent.status, 'PROVISIONING');
+    assert.ok(answer.body.sent.reason);
+    assert.equal(answer.body.row.owner, 'Birch Law Office');
+    const writes = sent.requests.filter((request) => request.method !== 'GET');
+    assert.equal(writes.length, 1);
+    const body = writes[0]?.body as { sandbox?: boolean } | null;
+    assert.deepEqual([writes[0]?.method, writes[0]?.path, writes[0]?.sandbox, body?.sandbox, writes[0]?.profileId], ['POST', '/v3/channels/sms', true, true, ids['Birch Law Office']]);
+    assert.equal(JSON.stringify((await call(rt, 'GET', `/api/market?profile=${ids['Birch Law Office']}`)).body.row), before);
+  });
+
+  test('a correction goes out with sandbox true and the campaign stays as it was', async () => {
+    await reset();
+    const rt = await open();
+    const ids = await profiles(rt);
+    const market = await call(rt, 'GET', `/api/market?profile=${ids['Harbor Bike Repair']}`);
+    const campaign = market.body.campaigns[0];
+    sent.requests.length = 0;
+    const answer = await call(rt, 'PATCH', `/api/campaigns/${campaign.id}`, { body: { profileId: ids['Harbor Bike Repair'], edited: { message_flow: FLOW }, idempotencyKey: 'sandbox-fix-1' } });
+    assert.equal(answer.status, 200);
+    assert.equal(answer.body.sandbox, true);
+    assert.deepEqual(Object.keys(answer.body.changes), ['message_flow']);
+    const writes = sent.requests.filter((request) => request.method !== 'GET');
+    assert.deepEqual(writes.map((request) => [request.method, request.sandbox]), [['PATCH', true]]);
+    const after = await call(rt, 'GET', `/api/market?profile=${ids['Harbor Bike Repair']}`);
+    assert.equal(after.body.row.status, market.body.row.status);
+    assert.equal(after.body.campaigns[0].status, 'ACTION_NEEDED');
+    assert.notEqual(after.body.campaigns[0].message_flow, FLOW);
+  });
+
+  test('what Sent refuses is shown in its words, and nothing is applied', async () => {
+    await reset();
+    const rt = await open();
+    const ids = await profiles(rt);
+    const answer = await call(rt, 'POST', '/api/register', { body: { campaign: draft().campaign, campaignOnly: true, profileId: ids['Birch Law Office'], idempotencyKey: 'sandbox-refused-1' } });
+    assert.ok(answer.status >= 400 && answer.status < 500, String(answer.status));
+    assert.ok(answer.body.headline);
+    assert.ok(answer.body.steps.length > 0);
+    assert.equal(answer.body.sandbox, undefined);
+  });
+
+  test('the board still reads only', async () => {
+    const rt = await open();
+    sent.requests.length = 0;
+    await call(rt, 'GET', '/api/board');
+    assert.ok(sent.requests.length > 0);
+    assert.ok(sent.requests.every((request) => request.method === 'GET'));
   });
 });

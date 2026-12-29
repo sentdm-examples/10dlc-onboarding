@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { after, beforeEach, describe, test } from 'node:test';
 import type { RunningMock } from '../scripts/mock-sent';
 import { SentApiError, WritesDisabledError } from '../src/errors';
@@ -361,5 +363,61 @@ describe('toSentApiError', () => {
   test('a SentApiError defaults its optional parts to null', () => {
     const error = new SentApiError({ status: null, code: null, message: 'm' });
     assert.deepEqual([error.details, error.requestId, error.docUrl], [null, null, null]);
+  });
+});
+
+describe('a sandbox write that Sent does not confirm', () => {
+  // A server that answers 202 with a market and no X-Sandbox header, as Sent would if it had not detected the flag and had applied the request.
+  async function silentSent(): Promise<{ url: string; close: () => Promise<void>; seen: string[] }> {
+    const seen: string[] = [];
+    const server = createServer((request, response) => {
+      seen.push(`${request.method} ${request.url}`);
+      response.writeHead(202, { 'content-type': 'application/json' });
+      response.end(JSON.stringify({ success: true, data: { country: 'US', number_type: 'TEN_DLC', status: 'PROVISIONING' } }));
+    });
+    const listening = Promise.withResolvers<void>();
+    server.listen(0, '127.0.0.1', () => listening.resolve());
+    await listening.promise;
+    const { port } = server.address() as AddressInfo;
+    return {
+      url: `http://127.0.0.1:${port}`,
+      seen,
+      close: () => {
+        const closed = Promise.withResolvers<void>();
+        server.close(() => closed.resolve());
+        return closed.promise;
+      },
+    };
+  }
+
+  test('is an error and not a result, with the request id and a plain sentence', async () => {
+    const silent = await silentSent();
+    try {
+      const api = createRegistrationApi({ apiKey: MOCK_API_KEY, baseUrl: silent.url, allowWrites: true, sandbox: true, maxRetries: 0 });
+      const error = await failure(() => api.addCampaign({ description: 'x' }, { idempotencyKey: key('silent') }));
+      assert.equal(error.code, 'SANDBOX_NOT_CONFIRMED');
+      assert.equal(error.status, 202);
+      assert.match(error.message, /X-Sandbox: true/);
+      assert.match(error.message, /may have been applied/);
+      assert.equal(silent.seen.length, 1);
+    } finally {
+      await silent.close();
+    }
+  });
+
+  test('a client that writes for real does not ask for the header', async () => {
+    const silent = await silentSent();
+    try {
+      const api = createRegistrationApi({ apiKey: MOCK_API_KEY, baseUrl: silent.url, allowWrites: true, sandbox: false, maxRetries: 0 });
+      assert.equal((await api.addCampaign({ description: 'x' }, { idempotencyKey: key('real') })).status, 'PROVISIONING');
+    } finally {
+      await silent.close();
+    }
+  });
+
+  test('the mock confirms every sandbox write it answers', async () => {
+    const api = apiFor(mock, { allowWrites: true, sandbox: true });
+    const profile = await profileByName(api, 'Birch Law Office');
+    assert.equal((await api.openMarket(open(profile.id))).status, 'PROVISIONING');
   });
 });

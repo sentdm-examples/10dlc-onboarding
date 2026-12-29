@@ -120,6 +120,7 @@ describe('the other settings', () => {
       apiKey: '',
       baseUrl: null,
       sandbox: true,
+      sandboxWrites: false,
       webhookSecrets: [],
       databaseUrl: '',
       consolePassword: '',

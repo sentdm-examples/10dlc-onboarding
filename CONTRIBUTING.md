@@ -21,7 +21,7 @@ The prose check (`npm run lint:prose`) fails on dashes, stock marketing words, "
 
 Take field names, statuses, reason codes and error codes from Sent's docs or from a read only response, and add the exact request body to a test. All Sent requests go through `src/sent-client.ts`. If the mock (`scripts/mock-sent.ts`) needs the same change, keep it to what the docs say: the mock must not know more about Sent than the docs do.
 
-Nothing in this repository may write to a real account. A registration is filed with The Campaign Registry and cannot be taken back. The client is read only unless it is created with `allowWrites: true`, and the console allows writes only against the mock.
+Nothing in this repository may file a registration in a real account. A registration is filed with The Campaign Registry and cannot be taken back. The client is read only unless it is created with `allowWrites: true`, and the console allows writes only against the mock, or against a real account with `CONSOLE_SANDBOX_WRITES=true`, where every write carries `sandbox: true`.
 
 ## Sample data
 

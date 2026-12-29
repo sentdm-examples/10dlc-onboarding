@@ -4,7 +4,8 @@ import { ConfigError } from './errors';
 //
 //   unconfigured   No SENT_DM_API_KEY. The console says what to set and shows the checklist from the bundled catalog.
 //   demo           SENT_BASE_URL is a loopback address, which is the offline mock of Sent. Writes are allowed, because they land in the mock.
-//   live           A key for a real account. The console only reads: it never files, changes or sandbox tests a registration.
+//   live           A key for a real account. The console only reads: it never files or changes a registration. With CONSOLE_SANDBOX_WRITES=true it also sends
+//                  each write with "sandbox": true, so that Sent validates it and applies nothing, and it checks that Sent says so (X-Sandbox: true).
 
 export type Mode = 'unconfigured' | 'demo' | 'live';
 
@@ -14,6 +15,8 @@ export interface Config {
   baseUrl: string | null;
   // Add `"sandbox": true` to every write. Matters for the library: the console writes only to the mock.
   sandbox: boolean;
+  // Live mode only: let the console send its writes with `"sandbox": true`. Never a write without it.
+  sandboxWrites: boolean;
   webhookSecrets: string[];
   databaseUrl: string;
   consolePassword: string;
@@ -57,6 +60,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const sandboxRaw = value('SENT_SANDBOX');
   if (sandboxRaw !== undefined && sandboxRaw !== 'true' && sandboxRaw !== 'false') problems.push('SENT_SANDBOX must be true or false.');
 
+  const sandboxWritesRaw = value('CONSOLE_SANDBOX_WRITES');
+  if (sandboxWritesRaw !== undefined && sandboxWritesRaw !== 'true' && sandboxWritesRaw !== 'false') problems.push('CONSOLE_SANDBOX_WRITES must be true or false.');
+
   const consolePassword = value('CONSOLE_PASSWORD') ?? '';
   const sessionSecret = value('SESSION_SECRET') ?? '';
   if (consolePassword !== '' && sessionSecret.length < 32) problems.push('SESSION_SECRET must be at least 32 characters when CONSOLE_PASSWORD is set.');
@@ -81,6 +87,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     apiKey,
     baseUrl,
     sandbox: sandboxRaw !== 'false',
+    sandboxWrites: sandboxWritesRaw === 'true',
     webhookSecrets: (value('SENT_DM_WEBHOOK_SECRET') ?? '').split(',').map((secret) => secret.trim()).filter((secret) => secret !== ''),
     databaseUrl: value('DATABASE_URL') ?? value('POSTGRES_URL') ?? '',
     consolePassword,

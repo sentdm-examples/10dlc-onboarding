@@ -48,7 +48,7 @@ export function CampaignEditor() {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [planError, setPlanError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState<{ row: BoardRow; changes: string[] } | null>(null);
+  const [saved, setSaved] = useState<{ row: BoardRow; changes: string[]; sandbox: boolean } | null>(null);
   const [failure, setFailure] = useState<{ message: string; steps: string[]; issues: Issue[] } | null>(null);
   const [copied, setCopied] = useState('');
   const [key, setKey] = useState('');
@@ -112,8 +112,8 @@ export function CampaignEditor() {
     setSaving(true);
     setFailure(null);
     try {
-      const answer = await api<{ row: BoardRow; changes: Record<string, unknown> }>(`/api/campaigns/${selected.id}`, { method: 'PATCH', body: { profileId: profileId || undefined, edited, idempotencyKey: key } });
-      setSaved({ row: answer.row, changes: Object.keys(answer.changes) });
+      const answer = await api<{ row: BoardRow; changes: Record<string, unknown>; sandbox?: boolean }>(`/api/campaigns/${selected.id}`, { method: 'PATCH', body: { profileId: profileId || undefined, edited, idempotencyKey: key } });
+      setSaved({ row: answer.row, changes: Object.keys(answer.changes), sandbox: answer.sandbox === true });
       setKey(`fix-${crypto.randomUUID()}`);
       requestAnimationFrame(() => title.current?.focus());
       market.reload();
@@ -256,9 +256,11 @@ export function CampaignEditor() {
 
       {saved && (
         <section className="card stack" role="status" data-testid="saved">
-          <h2>Correction sent</h2>
+          <h2>{saved.sandbox ? 'Correction checked by Sent, nothing changed' : 'Correction sent'}</h2>
           <p>
-            Changed: {saved.changes.join(', ')}. The market is now {saved.row.stage.label.toLowerCase()}: {saved.row.explanation.headline}.
+            {saved.sandbox
+              ? `Sent accepted these fields in sandbox mode: ${saved.changes.join(', ')}. The campaign in your account is unchanged and its review has not moved.`
+              : `Changed: ${saved.changes.join(', ')}. The market is now ${saved.row.stage.label.toLowerCase()}: ${saved.row.explanation.headline}.`}
           </p>
         </section>
       )}
@@ -407,7 +409,7 @@ export function CampaignEditor() {
             {session?.writes ? (
               <div className="actions">
                 <button type="button" className="btn primary" onClick={save} disabled={saving || changed.length === 0 || errors.length > 0} data-testid="save">
-                  {saving ? 'Sending' : 'Send the correction'}
+                  {saving ? 'Sending' : session.sandboxWrites ? 'Validate the correction with Sent' : 'Send the correction'}
                 </button>
               </div>
             ) : (

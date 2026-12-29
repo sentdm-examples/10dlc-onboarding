@@ -37,7 +37,7 @@ function Topbar() {
           <a href={href('/')}>{session?.name ?? '10DLC onboarding'}</a>
           {session && !present && (
             <span className={`mode ${session.mode}`} data-testid="mode" role="status">
-              {session.mode === 'demo' ? 'Demo: mock of Sent' : session.mode === 'live' ? 'Read only' : 'No key set'}
+              {session.mode === 'demo' ? 'Demo: mock of Sent' : session.mode === 'live' ? (session.sandboxWrites ? 'Sandbox: nothing is filed' : 'Read only') : 'No key set'}
             </span>
           )}
         </div>
@@ -103,7 +103,9 @@ function Footer() {
         {session.mode === 'demo'
           ? 'Runs on a local stand in for Sent. Set SENT_DM_API_KEY to use your account.'
           : session.mode === 'live'
-            ? 'Read only: this console never files or changes a registration in your account.'
+            ? session.sandboxWrites
+              ? 'Sandbox: a registration is sent to Sent with sandbox true, so Sent validates it and nothing is filed or changed in your account.'
+              : 'Read only: this console never files or changes a registration in your account.'
             : 'Set SENT_DM_API_KEY to read your account, or run npm run demo to try it offline.'}
       </p>
     </footer>

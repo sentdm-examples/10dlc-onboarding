@@ -117,7 +117,11 @@ export function createRegistrationApi(options: RegistrationApiOptions): Registra
     try {
       const payload = sandbox ? { ...body, sandbox: true } : body;
       // A write is sent once by the SDK. The idempotency key makes a retry by the caller safe, and the SDK would also retry a 409, which is not transient.
-      const answer = await client[method]<Envelope<T>>(path, { body: payload, headers, maxRetries: 0 });
+      const { data: answer, response } = await client[method]<Envelope<T>>(path, { body: payload, headers, maxRetries: 0 }).withResponse();
+      // Sent says it detected sandbox mode with X-Sandbox: true. An answer without it may mean the request was applied, so it is an error and not a result.
+      if (sandbox && response.headers.get('x-sandbox') !== 'true') {
+        throw new SentApiError({ status: response.status, code: 'SANDBOX_NOT_CONFIRMED', message: `${operation} was sent with sandbox true, but Sent did not answer with X-Sandbox: true, so it may have been applied. Check the account before you try again.`, requestId: response.headers.get('x-request-id') });
+      }
       if (answer.data == null) throw new SentApiError({ status: null, code: null, message: `${operation} answered without data.` });
       return answer.data;
     } catch (error) {

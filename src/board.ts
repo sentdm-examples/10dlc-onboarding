@@ -204,3 +204,6 @@ export async function readMarketRow(api: RegistrationApi, profileId: string | nu
   const [market, owner] = await Promise.all([api.getMarket('US', 'TEN_DLC', profileId ?? undefined), profile !== undefined || profileId === null ? profile : api.getSenderProfile(profileId)]);
   return { row: rowOf({ profile: owner ?? (profileId ? { id: profileId } : null), market, checked: market !== null }), market };
 }
+
+// A market that is already in hand, as a row. The answer of a sandbox write is such a market: Sent made it up, so reading the stored one would show something else.
+export const marketRow = (profile: SenderProfile | null, market: SmsMarket): BoardRow => rowOf({ profile, market, checked: true });

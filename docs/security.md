@@ -4,14 +4,15 @@ What the code checks, and where.
 
 ## A real key never writes
 
-A registration filed with The Campaign Registry cannot be taken back, so the console writes only to the offline mock.
+A registration filed with The Campaign Registry cannot be taken back, so the console files only into the offline mock. With a real key it sends no write at all, except a sandbox write when you set `CONSOLE_SANDBOX_WRITES=true`.
 
 | Protection | Where | Result |
 | --- | --- | --- |
 | The client is read only unless it is made with `allowWrites: true` | `createRegistrationApi` in `src/sent-client.ts` | Every write method throws `WritesDisabledError` before a request leaves the process. |
-| Writes are allowed only in demo mode, and only when `CONSOLE_READ_ONLY` is not `true` | `createRuntime` in `src/runtime.ts` | A real key gets a read only client. |
+| Writes are allowed only in demo mode, or in live mode with `CONSOLE_SANDBOX_WRITES=true`, and never when `CONSOLE_READ_ONLY` is `true`. In live mode the client always sends `sandbox: true` | `createRuntime` in `src/runtime.ts` | A real key gets a read only client, or a client whose every write is a simulation. |
 | A write route answers `403` with `writes_disabled` when writes are not allowed | `createApiHandler` in `src/api.ts` | The page shows the request as a curl command with `sandbox` set, to copy. |
 | A write carries `sandbox: true` unless the client is made with `sandbox: false` | `src/sent-client.ts` | A library user who forgets the flag sends a simulation. |
+| A sandbox write that Sent does not answer with `X-Sandbox: true` is an error | `src/sent-client.ts` | If Sent ever applied a request that was meant as a simulation, the client says so with `SANDBOX_NOT_CONFIRMED` and the account can be checked at once. |
 | Every write carries an `Idempotency-Key` | `src/onboard.ts`, `src/sent-client.ts` | A retry after a lost answer cannot register twice. |
 | Input is validated against the catalog before anything is sent | `registerTenDlc` and `fixCampaign` in `src/onboard.ts` | A request Sent is certain to refuse never leaves the process. |
 
