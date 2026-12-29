@@ -96,7 +96,6 @@ describe('validateBrand, rules of the catalog', () => {
 
   test('postal_code has at most 10 characters', () => {
     assert.ok(find(validateBrand(brand({ postal_code: '12345678901' })).issues, 'too_long', 'brand.postal_code'));
-    assert.equal(validateBrand(brand({ postal_code: '97201-1234' })).ok, true);
   });
 
   test('street, city and state have at most 100 characters', () => {
@@ -387,9 +386,11 @@ describe('validateCampaign, use cases and samples', () => {
     assert.ok(find(result.issues, 'm2m_alone', 'campaign.use_cases'));
   });
 
-  test('M2M at low volume is an error on the volume', () => {
+  test('M2M at low volume is an error on the use case', () => {
     const result = validateCampaign(campaign({ volume: '1999', use_cases: [sample('M2M', ok)] }));
-    assert.ok(find(result.issues, 'm2m_standard', 'campaign.volume'));
+    assert.ok(find(result.issues, 'm2m_standard', 'campaign.use_cases[0].use_case'));
+    assert.equal(find(result.issues, 'm2m_standard', 'campaign.volume'), undefined);
+    assert.equal(find(validateCampaign(campaign({ volume: '2000', use_cases: [sample('M2M', ok, `${ok} Again.`)] })).issues, 'm2m_standard'), undefined);
   });
 
   test('M2M with a bad volume does not add a tier error', () => {
@@ -628,5 +629,45 @@ describe('issuesFor, hasErrors and the result flags', () => {
     assert.equal(result.ok, true);
     assert.ok(result.warnings.length > 0);
     assert.equal(result.errors.length, 0);
+  });
+});
+
+// Rules that the validation of POST /v3/channels/sms applied in a sandbox answer on 2026-12-29 and that neither the catalog nor the docs list. A real organization's brand
+// has the state written out ("New York"), and Sent refused it with "state must be a 2-letter code for a US registration". The library said nothing.
+describe('rules Sent applied in a sandbox answer', () => {
+  test('a state written out is an error, a two letter code passes in either case', () => {
+    const found = find(validateBrand(brand({ state: 'Oregon' })).issues, 'us_state', 'brand.state');
+    assert.ok(found);
+    assert.equal(found.severity, 'error');
+    assert.match(found.fix, /NY/);
+    for (const good of ['OR', 'or', 'ZZ']) assert.equal(find(validateBrand(brand({ state: good })).issues, 'us_state'), undefined, good);
+  });
+
+  test('a postal code that is not five digits is an error, also a ZIP+4', () => {
+    for (const bad of ['ABCDE', '97201-1234', '9720', '972011']) {
+      const found = find(validateBrand(brand({ postal_code: bad })).issues, 'us_postal_code', 'brand.postal_code');
+      assert.ok(found, bad);
+      assert.equal(found.severity, 'error');
+    }
+    assert.equal(find(validateBrand(brand({ postal_code: ' 97201 ' })).issues, 'us_postal_code'), undefined);
+  });
+
+  test('a country that is not a code or a known name is a warning, because Sent knows more names than the runtime', () => {
+    for (const key of ['country', 'ein_issuing_country']) {
+      const found = find(validateBrand(brand({ [key]: 'Narnia' })).issues, 'country_unknown', `brand.${key}`);
+      assert.ok(found, key);
+      assert.equal(found.severity, 'warning');
+      assert.equal(validateBrand(brand({ [key]: 'Narnia' })).ok, true);
+      for (const good of ['US', 'us', 'United States', 'united states', 'USA', 'United States of America', 'Canada']) assert.equal(find(validateBrand(brand({ [key]: good })).issues, 'country_unknown'), undefined, good);
+    }
+    assert.equal(find(validateBrand(brand({ ein_issuing_country: '' })).issues, 'country_unknown'), undefined);
+  });
+
+  test('the volume has an upper bound of a 32 bit integer', () => {
+    assert.equal(find(validateCampaign(campaign({ volume: '2147483647' })).issues, 'volume_too_large'), undefined);
+    const found = find(validateCampaign(campaign({ volume: '2147483648' })).issues, 'volume_too_large', 'campaign.volume');
+    assert.ok(found);
+    assert.equal(found.severity, 'error');
+    assert.match(found.message, /2,147,483,647/);
   });
 });

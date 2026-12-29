@@ -42,6 +42,11 @@ const CAMPAIGNS_API = '10dlc-campaigns-api';
 const CHANNELS = 'managing-channels';
 const TROUBLESHOOTING = 'troubleshooting/compliance';
 
+// The Sent docs do not list these rules, and the compliance catalog does not carry them. They are what the validation of `POST /v3/channels/sms` said in a sandbox answer
+// (2026-12-29): a two letter US state, a five digit US postal code, a country Sent can match, and a volume that fits a 32 bit integer.
+const SANDBOX_ANSWER = 'sandbox-answer';
+export const MAX_VOLUME = 2_147_483_647;
+
 export const DEFAULT_SPEC: TenDlcSpec = (() => {
   const spec = tenDlcSpec(parseCatalog(US_CATALOG_DATA));
   if (!spec) throw new Error('The bundled US catalog has no TEN_DLC entry.');
@@ -112,6 +117,42 @@ const result = (issues: Issue[]): ValidationResult => {
   return { ok: errors.length === 0, issues, errors, warnings: issues.filter((entry) => entry.severity === 'warning') };
 };
 
+// Every country name the runtime knows in English, in lower case. Sent matches the country of a brand against a code or a name and refuses what it cannot match, so a name
+// that is not here is a warning and not an error: Sent knows more names (Czech Republic, Turkey, Ivory Coast) than the runtime does.
+let countryNames: Set<string> | null = null;
+const knownCountry = (value: string): boolean => {
+  const text = value.trim().toLowerCase();
+  if (/^[a-z]{2}$/.test(text) || text === 'usa' || text === 'united states of america') return true;
+  if (countryNames === null) {
+    countryNames = new Set();
+    const names = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' });
+    for (const first of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') for (const second of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+      const name = names.of(`${first}${second}`);
+      if (name) countryNames.add(name.toLowerCase());
+    }
+  }
+  return countryNames.has(text);
+};
+
+function usAddressChecks(brand: BrandDraft): Issue[] {
+  const found: Issue[] = [];
+  const state = clean(brand.state);
+  if (state !== '' && !/^[A-Za-z]{2}$/.test(state)) {
+    found.push(issue('brand.state', 'error', 'us_state', `The state "${state}" is not a two letter code.`, 'For a US registration write the two letter code of the state, for example NY.', SANDBOX_ANSWER));
+  }
+  const postal = clean(brand.postal_code);
+  if (postal !== '' && !/^\d{5}$/.test(postal)) {
+    found.push(issue('brand.postal_code', 'error', 'us_postal_code', `The postal code "${postal}" is not five digits.`, 'For a US registration write the five digit ZIP code, for example 10011. A ZIP+4 code is refused.', SANDBOX_ANSWER));
+  }
+  for (const key of ['country', 'ein_issuing_country'] as const) {
+    const value = clean(brand[key]);
+    if (value !== '' && !knownCountry(value)) {
+      found.push(issue(`brand.${key}`, 'warning', 'country_unknown', `"${value}" is not a two letter country code or a country name this check knows.`, 'Sent refuses a country it cannot match. Write the two letter code, for example US.', SANDBOX_ANSWER));
+    }
+  }
+  return found;
+}
+
 export function validateBrand(brand: BrandDraft, spec: TenDlcSpec = DEFAULT_SPEC): ValidationResult {
   const issues: Issue[] = [];
   for (const field of spec.brand) issues.push(...checkValue(`brand.${field.key}`, field, clean(brand[field.key])));
@@ -134,6 +175,7 @@ export function validateBrand(brand: BrandDraft, spec: TenDlcSpec = DEFAULT_SPEC
   if (taxId !== '' && clean(brand.tax_id_type) === 'us_ein' && taxId.replace(/\D/g, '').length !== 9) {
     issues.push(issue('brand.tax_id', 'warning', 'ein_digits', 'A US EIN has nine digits.', 'Check the number against your IRS letter. Write it as 12-3456789.', TROUBLESHOOTING));
   }
+  issues.push(...usAddressChecks(brand));
   return result(issues);
 }
 
@@ -317,6 +359,8 @@ export function validateCampaign(input: CampaignDraft, spec: TenDlcSpec = DEFAUL
     issues.push(issue('campaign.volume', 'error', 'required', 'The expected volume is missing.', 'Enter the number of messages this campaign will send per day, as a whole number such as 1000.', CAMPAIGNS_API));
   } else if (volume === null) {
     issues.push(issue('campaign.volume', 'error', 'volume_format', 'The volume is not a positive whole number.', 'Enter the messages you expect to send per day as digits only, for example 1000.', CAMPAIGNS_API));
+  } else if (volume > MAX_VOLUME) {
+    issues.push(issue('campaign.volume', 'error', 'volume_too_large', `The volume is above ${MAX_VOLUME.toLocaleString('en-US')}, the most Sent takes.`, 'Enter the messages you expect to send per day, for example 10000.', SANDBOX_ANSWER));
   }
   const tier = volume === null ? null : tierOf(volume);
   if (tier === 'standard' && cases.length === 1 && samples < 2) {
@@ -324,7 +368,9 @@ export function validateCampaign(input: CampaignDraft, spec: TenDlcSpec = DEFAUL
   }
   if (cases.some((entry) => entry.use_case === 'M2M')) {
     if (cases.length > 1) issues.push(issue('campaign.use_cases', 'error', 'm2m_alone', 'M2M must be the only use case of a campaign.', 'Remove the other use cases, or remove M2M.', CAMPAIGNS_API));
-    if (tier === 'low') issues.push(issue('campaign.volume', 'error', 'm2m_standard', 'M2M is available only as the sole use case of a standard campaign, which starts at 2,000 messages a day.', 'Raise the volume to 2,000 or more, or choose another use case.', CAMPAIGNS_API));
+    cases.forEach((entry, index) => {
+      if (entry.use_case === 'M2M' && tier === 'low') issues.push(issue(`campaign.use_cases[${index}].use_case`, 'error', 'm2m_standard', 'M2M is available only as the sole use case of a standard campaign, which starts at 2,000 messages a day.', 'Raise the volume to 2,000 or more, or choose another use case.', CAMPAIGNS_API));
+    });
   }
 
   issues.push(...keywordChecks(campaign), ...consentChecks(campaign), ...guideChecks(campaign, context.brandName ?? ''));

@@ -234,7 +234,8 @@ export function explainApiError(error: SentApiError): { headline: string; steps:
     case 'RESOURCE_010':
       return { headline: 'That campaign is not one of the market\u2019s campaigns', steps: ['List the campaigns and use the id from compliance.campaigns.'] };
     case 'VALIDATION_001':
-      return { headline: 'Sent refused the request body', steps: fields.length > 0 ? fields : ['Read error.details: it names each field.'] };
+      // A refusal about the state of the account (such as a campaign added before the brand is registered) carries a message and no field details.
+      return { headline: 'Sent refused the request body', steps: fields.length > 0 ? fields : [error.message] };
     default:
       return { headline: error.message, steps: fields.length > 0 ? fields : error.docUrl ? [`Read ${error.docUrl}.`] : ['Read the error catalog entry for the code.'] };
   }

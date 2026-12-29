@@ -228,8 +228,10 @@ describe('explainApiError', () => {
     assert.deepEqual(found.steps, ['volume: volume must be a string.', 'compliance.brand.website: Bad URL. Too long.']);
   });
 
-  test('VALIDATION_001 without details points at error.details', () => {
-    assert.match(explainApiError(apiError('VALIDATION_001')).steps[0] ?? '', /error\.details/);
+  test('VALIDATION_001 without details says what Sent wrote', () => {
+    // A real answer for a campaign added before the brand is registered: a message about the account, and no fields.
+    const found = explainApiError(apiError('VALIDATION_001', null, 'This market\u2019s identity is not registered yet.'));
+    assert.deepEqual(found.steps, ['This market\u2019s identity is not registered yet.']);
   });
 
   test('another code uses the message, then the details, then the doc link', () => {
