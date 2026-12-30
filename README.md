@@ -217,7 +217,7 @@ Details are in [docs/security.md](docs/security.md). [SECURITY.md](SECURITY.md) 
 
 - With a real key the console only reads, unless `CONSOLE_SANDBOX_WRITES=true`. Then every write goes out with `sandbox: true`, an answer without `X-Sandbox: true` is an error, and Sent files nothing. A registration is never filed from the console.
 - A live key in production needs `CONSOLE_PASSWORD`. Without one the console refuses to show the account.
-- A webhook is read only after its signature matches over the raw bytes within five minutes, and it is recorded once under its `webhook-id`. Only a redacted copy is kept: no tax id, no address, no contact.
+- A webhook is read only after its signature matches over the raw bytes within five minutes, and it is recorded once under its `webhook-id`, or under a hash of its body for a version 1 webhook, whose event id header is unsigned. Only a redacted copy is kept: no tax id, no address, no contact.
 - State changing routes check the origin, are rate limited per address and validate every field. A content security policy allows only the console's own origin.
 - The key and the secret stay in the environment and never reach a log or a page.
 

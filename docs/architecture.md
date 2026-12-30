@@ -37,7 +37,7 @@ Every other file talks to the `RegistrationApi` interface, so a test hands it a 
 | `src/poll.ts` | `watchMarket` and `waitForStatus`: polling for hosts that cannot receive a webhook. |
 | `src/events.ts` | `parseChannelEvent`, `isTenDlcEvent` and `redactEvent` for the `channel` webhook. |
 | `src/signature.ts` | The Standard Webhooks signature check over raw bytes, with the replay window. |
-| `src/webhook.ts` | `receiveWebhook`: verify, parse, deduplicate on `webhook-id`, store. |
+| `src/webhook.ts` | `receiveWebhook`: verify, parse, deduplicate on `webhook-id` (version 1: a hash of the body), store. |
 | `src/store.ts` | The event store interface and the memory store. |
 | `src/postgres-store.ts` | The Postgres store, shared by every instance. |
 | `src/config.ts` | Reads the environment and decides the mode. |
@@ -92,7 +92,7 @@ A registration cannot be taken back once it is with The Campaign Registry, so a 
 2. `src/api.ts` checks the origin, takes a rate limit slot, and checks the session. A live key with no `CONSOLE_PASSWORD` in production answers `503`.
 3. The handler calls the library with the client from `src/runtime.ts`: reads for the board and the market, `registerTenDlc` and `fixCampaign` for writes in demo mode.
 4. Sent, or the mock, answers. `src/explain.ts` and `src/lifecycle.ts` turn the status into stages and plain words.
-5. A `channel` webhook reaches `app/webhooks/sent/route.ts`, then `receiveWebhook`: signature, parse, redact, store once under `webhook-id`. The activity page reads the store and folds the events with `applyChannelEvent`.
+5. A `channel` webhook reaches `app/webhooks/sent/route.ts`, then `receiveWebhook`: signature, parse, redact, store once under `webhook-id` (version 1: a hash of the body). The activity page reads the store and folds the events with `applyChannelEvent`.
 
 ## The state machine
 

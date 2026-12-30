@@ -9,7 +9,7 @@ What the console and the library cover, and what is outside their scope. Each fa
 3. A status board for every SMS market of the organization and of each of its sender profiles, in every country and for every sender type, from read requests.
 4. A checklist for any country and sender type that the compliance catalog lists. The US and GB catalogs are bundled, and with a key the console reads the live catalog of the account.
 5. Each market's status, reason code, campaigns and brand vetting, explained in plain words with the Sent docs page each sentence comes from.
-6. The `channel` webhook: signature check over raw bytes, the replay window, deduplication on `webhook-id`, redacted storage, and a timeline for each market. `watchMarket` polls where no webhook can reach the host.
+6. The `channel` webhook: signature check over raw bytes, the replay window, deduplication on `webhook-id` or, for version 1, a hash of the body, redacted storage, and a timeline for each market. `watchMarket` polls where no webhook can reach the host.
 7. Registrations for sender profiles: every call takes a profile id and sends it as `x-profile-id`. A profile can register its own brand and campaign or inherit the organization's.
 8. An offline mock of Sent with scripted lifecycles, for development and demos.
 

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { parseChannelEvent, redactEvent } from './events';
 import type { Limiter } from './rate-limiter';
 import { clientAddress, HttpError, json, readBytes } from './http';
@@ -5,8 +6,8 @@ import { verifyWebhook } from './signature';
 import type { EventStore } from './store';
 
 // POST /webhooks/sent. Sent signs each delivery over the raw bytes ("Webhook security"), so the body is read as bytes and checked before it is parsed, within a
-// five minute window, against every configured secret (more than one while a secret is rotated). A verified delivery is recorded once under its `webhook-id`, the
-// header that is identical on every attempt at one event, so a retry is a no-op. Every verified delivery gets a 200, including a family this console does not use
+// five minute window, against every configured secret (more than one while a secret is rotated). A verified delivery is recorded once, so a retry is a no-op: a version 2
+// delivery under its signed `webhook-id`, and a version 1 delivery under a hash of its signed body. Every verified delivery gets a 200, including a family this console does not use
 // and a duplicate, so Sent does not retry it. A failure gets one answer that says nothing about why.
 
 export interface WebhookDeps {
@@ -40,10 +41,9 @@ export async function receiveWebhook(req: Request, deps: WebhookDeps): Promise<R
   }
   const event = parseChannelEvent(body);
   if (!event) return json({ ok: true, ignored: 'not a channel event' });
-  // A version 2 delivery repeats `webhook-id` on every attempt. A version 1 delivery names the event in `x-webhook-event-id`, and its signed id is the webhook's own, so it
-  // cannot tell two events apart: "Handling Retries" says to reject a version 1 delivery that has no event id.
-  const key = verified.headers.version === 1 ? (req.headers.get('x-webhook-event-id')?.trim() ?? '') : verified.headers.signedId;
-  if (key === '') return json({ error: 'The event id is missing.' }, 400);
+  // A version 2 delivery repeats the signed `webhook-id` on every attempt. A version 1 delivery signs the id of the webhook, which is the same for every event, and its
+  // `x-webhook-event-id` header is outside the signature, so anyone can change it. The key is a hash of the signed body instead: a replay with another event id is still a duplicate.
+  const key = verified.headers.version === 1 ? `v1:${createHash('sha256').update(bytes).digest('hex')}` : verified.headers.signedId;
   const fresh = await deps.store.record(key, redactEvent(event), new Date(nowMs));
   return json({ ok: true, duplicate: !fresh });
 }

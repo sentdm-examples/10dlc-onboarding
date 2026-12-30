@@ -100,16 +100,15 @@ test('webhook edge cases: method, size, missing headers, non json, other familie
   const _r = await post(page, body, long.headers);
 });
 
-test('a legacy version 1 delivery needs its event id', async ({ page, allow }) => {
-  allow.push(/400/);
-  const body = channelBody();
+test('a legacy version 1 delivery is deduplicated by its body, not by its event id header', async ({ page }) => {
+  const body = channelBody({ reason: `v1 replay ${Date.now()}` });
   const ts = String(Math.floor(Date.now() / 1000));
   const { signPayload } = await import('../../src/signature');
   const headers = { 'content-type': 'application/json', 'x-webhook-id': 'endpoint-9', 'x-webhook-timestamp': ts, 'x-webhook-signature': signPayload(body, 'endpoint-9', ts, SECRET) };
-  const refused = await post(page, body, headers);
-  expect(refused.status()).toBe(400);
-  expect(await refused.json()).toEqual({ error: 'The event id is missing.' });
-  const accepted = await post(page, body, { ...headers, 'x-webhook-event-id': `evt_${Date.now()}` });
-  expect(accepted.status()).toBe(200);
-  expect(await accepted.json()).toEqual({ ok: true, duplicate: false });
+  const first = await post(page, body, { ...headers, 'x-webhook-event-id': `evt_${Date.now()}` });
+  expect(first.status()).toBe(200);
+  expect(await first.json()).toEqual({ ok: true, duplicate: false });
+  const replay = await post(page, body, { ...headers, 'x-webhook-event-id': `evt_forged_${Date.now()}` });
+  expect(replay.status()).toBe(200);
+  expect(await replay.json()).toEqual({ ok: true, duplicate: true });
 });
