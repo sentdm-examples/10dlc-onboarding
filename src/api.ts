@@ -57,6 +57,22 @@ function text(value: unknown, name: string): string | undefined {
   return value;
 }
 
+function hasControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
+function idempotencyKeyOf(value: unknown, fallback: () => string): string {
+  if (value === undefined || value === null) return fallback();
+  if (typeof value !== 'string' || value.length > MAX_TEXT || value.trim().length === 0 || hasControlChar(value)) {
+    return badRequest('idempotencyKey must be text without line breaks or other control characters, and not empty.');
+  }
+  return value;
+}
+
 function brandOf(value: unknown): BrandDraft {
   if (value === undefined) return {};
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return badRequest('brand must be an object.');
@@ -332,9 +348,9 @@ const routes: Route[] = [
       const brand = brandOf(body.brand);
       const campaign = campaignOf(body.campaign);
       const scenario = text(body.scenario, 'scenario');
+      const idempotencyKey = idempotencyKeyOf(body.idempotencyKey, () => `register-${randomUUID()}`);
       if (scenario && rt.mockControl) await mockPost(rt, '/scenario', { profileId: profileId ?? null, scenario });
       try {
-        const idempotencyKey = text(body.idempotencyKey, 'idempotencyKey') ?? `register-${randomUUID()}`;
         const done =
           body.campaignOnly === true
             ? await addCampaignToMarket(api, { campaign, profileId, idempotencyKey, brandName: (await api.getMarket('US', 'TEN_DLC', profileId))?.compliance?.brand?.business_name ?? undefined })
@@ -383,11 +399,12 @@ const routes: Route[] = [
       const profileId = profileOf(body.profileId);
       const campaignId = params[0] as string;
       const edited = campaignOf(body.edited);
+      const idempotencyKey = idempotencyKeyOf(body.idempotencyKey, () => `fix-${randomUUID()}`);
       try {
         const market = await api.getMarket('US', 'TEN_DLC', profileId);
         const existing = market?.compliance?.campaigns?.find((entry: Campaign) => entry.id === campaignId);
         if (!existing) return json({ error: 'not_found', message: 'That campaign is not one of the market\u2019s campaigns.' }, 404);
-        const done = await fixCampaign(api, existing, { campaignId, profileId, edited, idempotencyKey: text(body.idempotencyKey, 'idempotencyKey') ?? `fix-${randomUUID()}`, brandName: market?.compliance?.brand?.business_name ?? undefined });
+        const done = await fixCampaign(api, existing, { campaignId, profileId, edited, idempotencyKey, brandName: market?.compliance?.brand?.business_name ?? undefined });
         cached.clear();
         if (rt.sandboxOnly) return json({ ok: true, sandbox: true, ...(await sandboxAnswer(api, profileId, done.market)), changes: done.changes, warnings: done.issues.filter((issue) => issue.severity === 'warning') });
         const { row } = await readMarketRow(api, profileId ?? null);
