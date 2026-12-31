@@ -56,7 +56,7 @@ describe('isLoopbackUrl', () => {
   });
 
   test('false for anything else, and for text that is not an address', () => {
-    for (const url of ['https://api.sent.dm', 'http://example.org', 'localhost', '127.0.0.1', 'not a url', '', 'http://10.0.0.1']) assert.equal(isLoopbackUrl(url), false, url);
+    for (const url of ['https://api.sent.dm', 'http://example.org', 'localhost', '127.0.0.1', 'not a url', '', 'http://10.0.0.1', 'ftp://localhost', 'mailto:ops@example.com']) assert.equal(isLoopbackUrl(url), false, url);
     assert.equal(isLoopbackUrl(null), false);
     assert.equal(isLoopbackUrl(undefined), false);
   });
@@ -65,6 +65,16 @@ describe('isLoopbackUrl', () => {
 describe('problems', () => {
   test('a base url that is not an address', () => {
     assert.deepEqual(problems({ SENT_BASE_URL: 'sent' }), ['SENT_BASE_URL must be a full address such as http://127.0.0.1:4710.']);
+  });
+
+  test('a base url with a non-http scheme is refused', () => {
+    const message = 'SENT_BASE_URL must be a full address such as http://127.0.0.1:4710.';
+    for (const base of ['localhost:4710', 'mailto:ops@example.com', 'ftp://127.0.0.1:4710']) {
+      assert.deepEqual(problems({ SENT_BASE_URL: base }), [message], base);
+    }
+    for (const base of ['http://127.0.0.1:4710', 'http://localhost:4710', 'https://api.sent.dm']) {
+      assert.doesNotThrow(() => loadConfig(env({ SENT_BASE_URL: base })), base);
+    }
   });
 
   test('SENT_SANDBOX must be true or false', () => {

@@ -32,7 +32,9 @@ const MAX_NAME = 60;
 export const isLoopbackUrl = (raw: string | null | undefined): boolean => {
   if (!raw) return false;
   try {
-    const host = new URL(raw).hostname;
+    const url = new URL(raw);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+    const host = url.hostname;
     return host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1';
   } catch {
     return false;
@@ -49,9 +51,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const apiKey = value('SENT_DM_API_KEY') ?? '';
   const baseUrl = value('SENT_BASE_URL') ?? null;
   if (baseUrl) {
+    let protocol = '';
     try {
-      new URL(baseUrl);
+      protocol = new URL(baseUrl).protocol;
     } catch {
+      // handled by the protocol check below
+    }
+    if (protocol !== 'http:' && protocol !== 'https:') {
       problems.push('SENT_BASE_URL must be a full address such as http://127.0.0.1:4710.');
     }
   }
