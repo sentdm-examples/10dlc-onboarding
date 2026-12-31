@@ -97,7 +97,7 @@ Status lives on the market, never on the profile or the brand. A profile live in
 
 ## 5. Follow every customer with one webhook
 
-Set `is_inheritable: true` on your organization's webhook and it also receives each profile's events. `payload.account_id` names the profile, so map it to your customer. Deduplicate on `webhook-id`. [How do I follow 10DLC status changes with webhooks or polling?](how-do-i-follow-10dlc-status-changes-with-webhooks-or-polling.md) covers it.
+Set `is_inheritable: true` on your organization's webhook and it also receives each profile's events. `payload.account_id` names the profile, so map it to your customer. Deduplicate on `webhook-id`, or on a hash of the body for a version 1 webhook. [How do I follow 10DLC status changes with webhooks or polling?](how-do-i-follow-10dlc-status-changes-with-webhooks-or-polling.md) covers it.
 
 ## Related
 

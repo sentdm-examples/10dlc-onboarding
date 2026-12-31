@@ -42,9 +42,9 @@ A registration filed with The Campaign Registry cannot be taken back, so the con
 | The signature is compared in constant time against every configured secret and every space separated candidate | `verifyWebhook` | The time taken does not say which secret matched, so a secret can rotate. |
 | Nothing is parsed before the signature is verified | `receiveWebhook` | A forged body never reaches `JSON.parse`. |
 | A delivery that is not a `channel` event | `parseChannelEvent` in `src/events.ts` | `200` and ignored, so Sent does not retry it. |
-| The event is new | `EventStore.record` in `src/store.ts`, `src/postgres-store.ts` | A repeat of a `webhook-id` is a no-op and answers `duplicate: true`. |
+| The event is new | `EventStore.record` in `src/store.ts`, `src/postgres-store.ts` | A repeat is a no-op and answers `duplicate: true`. The key is the signed `webhook-id` of a version 2 delivery, and `v1:` plus the SHA-256 of the raw body for a version 1 delivery. |
 
-In a version 1 delivery the event id header is outside the signature, so `receiveWebhook` reads it only after the signature has verified, and the signed webhook id is the fallback.
+In a version 1 delivery `x-webhook-event-id` is outside the signature, so anyone between Sent and this route can change it. `receiveWebhook` does not read it. A version 1 event is claimed under `v1:` plus the SHA-256 of the signed body, so a replay with another event id header is still a duplicate, and a delivery without that header is accepted.
 
 ## Headers
 

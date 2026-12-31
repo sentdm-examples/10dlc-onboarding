@@ -223,23 +223,31 @@ describe('what is acknowledged and ignored', () => {
 });
 
 describe('version 1 deliveries', () => {
-  test('are deduplicated by x-webhook-event-id, because the signed id is the endpoint', async () => {
+  test('are deduplicated by a hash of the signed body, so a replay with a changed x-webhook-event-id is a duplicate', async () => {
     const body = channelBody();
-    const sendV1 = (eventId: string) => send(body, { version: 1, id: 'endpoint-1', eventId });
+    const sendV1 = (eventId?: string) => send(body, { version: 1, id: 'endpoint-1', eventId });
     assert.equal((await json(await sendV1('evt_1'))).duplicate, false);
     assert.equal((await json(await sendV1('evt_1'))).duplicate, true);
-    assert.equal((await json(await sendV1('evt_2'))).duplicate, false);
-    assert.deepEqual((await store.list(10)).map((entry) => entry.webhookId), ['evt_2', 'evt_1']);
+    assert.equal((await json(await sendV1('evt_forged'))).duplicate, true);
+    assert.equal((await json(await sendV1())).duplicate, true);
+    const stored = await store.list(10);
+    assert.equal(stored.length, 1);
+    assert.match(stored[0]?.webhookId ?? '', /^v1:[0-9a-f]{64}$/);
   });
 
-  test('without an event id header it is refused with 400 and recorded nowhere, because the signed id is the endpoint and would make every event look like a duplicate', async () => {
+  test('two different bodies with the same x-webhook-event-id are two events', async () => {
+    const first = channelBody({ event: 'channel.submitted', status: 'PENDING_REVIEW' });
+    const second = channelBody({ event: 'channel.approved', status: 'PROVISIONING' });
+    assert.equal((await json(await send(first, { version: 1, id: 'endpoint-1', eventId: 'evt_same' }))).duplicate, false);
+    assert.equal((await json(await send(second, { version: 1, id: 'endpoint-1', eventId: 'evt_same' }))).duplicate, false);
+    assert.equal((await store.list(10)).length, 2);
+  });
+
+  test('without an event id header it is accepted, because the key does not come from that header', async () => {
     const answer = await send(channelBody(), { version: 1, id: 'endpoint-1' });
-    assert.equal(answer.status, 400);
-    assert.deepEqual(await json(answer), { error: 'The event id is missing.' });
-    assert.equal((await store.list(10)).length, 0);
-    const blank = await send(channelBody(), { version: 1, id: 'endpoint-1', eventId: '   ' });
-    assert.equal(blank.status, 400);
-    assert.equal((await store.list(10)).length, 0);
+    assert.equal(answer.status, 200);
+    assert.deepEqual(await json(answer), { ok: true, duplicate: false });
+    assert.equal((await store.list(10)).length, 1);
   });
 
   test('a version 2 delivery ignores x-webhook-event-id', async () => {

@@ -43,7 +43,7 @@ Version 2 deliveries carry `webhook-id`, `webhook-timestamp` and `webhook-signat
 2. `verifyWebhook` checks the headers, rejects a timestamp more than 300 seconds from now (the replay window), and compares the signature against every configured secret and every space separated signature, so a secret can rotate without refused deliveries.
 3. It answers `401` with one message that says nothing about why, for any failure.
 4. It parses the body. `parseChannelEvent` returns `null` for anything that is not a `channel` event, and the delivery still gets a `200` so Sent does not retry it.
-5. It records the redacted event under `webhook-id`, which is identical on every attempt at one event. A repeat is a no-op and answers `duplicate: true`.
+5. It records the redacted event under `webhook-id`, which is identical on every attempt at one event. A version 1 delivery signs the id of the webhook and not of the event, and its `x-webhook-event-id` header is unsigned, so it is recorded under `v1:` plus the SHA-256 of the raw body instead. A repeat is a no-op and answers `duplicate: true`.
 
 This script signs a delivery the way Sent does and sends it twice:
 
