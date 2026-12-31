@@ -172,8 +172,8 @@ export function validateBrand(brand: BrandDraft, spec: TenDlcSpec = DEFAULT_SPEC
     );
   }
   const taxId = clean(brand.tax_id);
-  if (taxId !== '' && clean(brand.tax_id_type) === 'us_ein' && taxId.replace(/\D/g, '').length !== 9) {
-    issues.push(issue('brand.tax_id', 'warning', 'ein_digits', 'A US EIN has nine digits.', 'Check the number against your IRS letter. Write it as 12-3456789.', TROUBLESHOOTING));
+  if (taxId !== '' && clean(brand.tax_id_type) === 'us_ein' && !/^\d{2}[-\s]?\d{7}$/.test(taxId)) {
+    issues.push(issue('brand.tax_id', 'warning', 'ein_digits', 'A US EIN is nine digits, written like 12-3456789, and this one has other characters or a different count.', 'Check the number against your IRS letter. Write it as 12-3456789.', TROUBLESHOOTING));
   }
   issues.push(...usAddressChecks(brand));
   return result(issues);

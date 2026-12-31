@@ -189,8 +189,13 @@ describe('validateBrand, warnings', () => {
   });
 
   test('ein_digits when a us_ein tax id has not nine digits', () => {
-    assert.ok(find(validateBrand(brand({ tax_id: '12-345678' })).issues, 'ein_digits', 'brand.tax_id'));
-    assert.ok(find(validateBrand(brand({ tax_id: '12-34567890' })).issues, 'ein_digits'));
+    for (const id of ['12-345678', '12-34567890', 'ab123456789', 'EIN 12-3456789', '1a2b3c4d5e6f7g8h9']) {
+      const found = find(validateBrand(brand({ tax_id: id })).issues, 'ein_digits', 'brand.tax_id');
+      assert.ok(found, id);
+      assert.equal(found.severity, 'warning', id);
+      assert.equal(found.source, 'troubleshooting/compliance', id);
+      assert.match(found.message, /other characters or a different count/, id);
+    }
   });
 
   test('no ein_digits warning for nine digits, however they are written', () => {
