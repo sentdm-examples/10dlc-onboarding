@@ -536,6 +536,23 @@ describe('bodies are validated', () => {
     assert.equal((await call(demo, 'POST', '/api/mock/scenario', { body: { scenario: 'x'.repeat(6000) } })).status, 400);
   });
 
+  test('a bad idempotencyKey is 400 on register and campaign fix, and sends no write', async () => {
+    const ids = await profiles();
+    const market = await call(demo, 'GET', `/api/market?profile=${ids['Harbor Bike Repair']}`);
+    const campaignId = market.body.campaigns[0].id as string;
+    const badKeys: unknown[] = ['', '   ', 'line\nbreak', 'ctrl\u0000char', 'del\u007fchar', 123, 'x'.repeat(5001)];
+    sent.requests.length = 0;
+    for (const idempotencyKey of badKeys) {
+      const registerAnswer = await call(demo, 'POST', '/api/register', { body: { ...draft(), profileId: ids['Birch Law Office'], idempotencyKey } });
+      assert.equal(registerAnswer.status, 400, `register ${JSON.stringify(idempotencyKey)}`);
+      assert.match(registerAnswer.body.error, /idempotencyKey/);
+      const patchAnswer = await call(demo, 'PATCH', `/api/campaigns/${campaignId}`, { body: { profileId: ids['Harbor Bike Repair'], edited: { message_flow: FLOW }, idempotencyKey } });
+      assert.equal(patchAnswer.status, 400, `patch ${JSON.stringify(idempotencyKey)}`);
+      assert.match(patchAnswer.body.error, /idempotencyKey/);
+    }
+    assert.equal(sent.requests.filter((request) => request.method !== 'GET').length, 0);
+  });
+
   test('an unknown path is 404 and a known path with the wrong method is 405', async () => {
     assert.deepEqual((await call(demo, 'GET', '/api/nothing')).body, { error: 'Not found.' });
     assert.equal((await call(demo, 'GET', '/api/nothing')).status, 404);
@@ -961,6 +978,21 @@ describe('happy paths in demo mode', () => {
     const patch = sent.requests.find((request) => request.method === 'PATCH');
     assert.deepEqual(patch?.body, { message_flow: FLOW });
     assert.equal(patch?.idempotencyKey, 'console-fix-1');
+  });
+
+  test('missing idempotencyKey is generated automatically on register and campaign fix', async () => {
+    const ids = await profiles();
+    const market = await call(demo, 'GET', `/api/market?profile=${ids['Harbor Bike Repair']}`);
+    const campaignId = market.body.campaigns[0].id as string;
+    sent.requests.length = 0;
+    const registerAnswer = await call(demo, 'POST', '/api/register', { body: { ...draft(), profileId: ids['Birch Law Office'] } });
+    assert.equal(registerAnswer.status, 202);
+    const post = sent.requests.find((request) => request.method === 'POST' && request.path === '/v3/channels/sms');
+    assert.match(post?.idempotencyKey ?? '', /^register-/);
+    const patchAnswer = await call(demo, 'PATCH', `/api/campaigns/${campaignId}`, { body: { profileId: ids['Harbor Bike Repair'], edited: { message_flow: FLOW } } });
+    assert.equal(patchAnswer.status, 200);
+    const patch = sent.requests.find((request) => request.method === 'PATCH');
+    assert.match(patch?.idempotencyKey ?? '', /^fix-/);
   });
 
   test('PATCH /api/campaigns/:id for a campaign that is not there is 404', async () => {
