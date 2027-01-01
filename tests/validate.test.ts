@@ -435,9 +435,14 @@ describe('validateCampaign, keywords', () => {
     assert.equal(found.severity, 'warning');
   });
 
+  test('keyword_overlap names a repeated word once regardless of case', () => {
+    const found = find(validateCampaign(campaign({ opt_in_keywords: 'START,start', opt_out_keywords: 'STOP,start' })).issues, 'keyword_overlap');
+    assert.equal(found?.message, 'START is in the opt in keywords and in the opt out keywords.');
+  });
+
   test('keyword_overlap names several words', () => {
-    const found = find(validateCampaign(campaign({ opt_in_keywords: 'START,STOP,CANCEL' })).issues, 'keyword_overlap');
-    assert.match(found?.message ?? '', /STOP or CANCEL/);
+    const found = find(validateCampaign(campaign({ opt_in_keywords: 'START,STOP,CANCEL,stop' })).issues, 'keyword_overlap');
+    assert.equal(found?.message, 'STOP and CANCEL are in the opt in keywords and in the opt out keywords.');
   });
 
   test('no overlap warning for separate lists', () => {

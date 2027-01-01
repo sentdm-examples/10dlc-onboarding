@@ -302,9 +302,10 @@ function keywordChecks(campaign: CampaignDraft): Issue[] {
   }
   const inWords = sets.get('opt_in_keywords') ?? [];
   const outWords = sets.get('opt_out_keywords') ?? [];
-  const both = inWords.filter((word) => word !== '' && outWords.includes(word));
+  const both = [...new Set(inWords.filter((word) => word !== '' && outWords.includes(word)))];
   if (both.length > 0) {
-    found.push(issue('campaign.opt_out_keywords', 'warning', 'keyword_overlap', `${list(both)} is in the opt in keywords and in the opt out keywords.`, 'A keyword can start or end messages, not both. Remove it from one list.', GUIDE));
+    const words = new Intl.ListFormat('en').format(both);
+    found.push(issue('campaign.opt_out_keywords', 'warning', 'keyword_overlap', `${words} ${both.length === 1 ? 'is' : 'are'} in the opt in keywords and in the opt out keywords.`, 'A keyword can start or end messages, not both. Remove it from one list.', GUIDE));
   }
   return found;
 }
