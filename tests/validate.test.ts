@@ -566,8 +566,21 @@ describe('validateCampaign, consent narrative', () => {
       assert.equal(find(validateCampaign(campaign({ message_flow: flow })).issues, 'flow_condition'), undefined, phrase);
     }
   });
+  
 
-  test('flow_double_opt_in for marketing with spoken consent and no confirmation', () => {
+  test('flow_condition when consent is stated to be a condition of purchase', () => {
+  const flow = `Customers agree to texts when they book a visit on our website form. The box is unchecked by default. Consent is a condition of purchase. ${text(40)}`;
+  assert.ok(find(validateCampaign(campaign({ message_flow: flow })).issues, 'flow_condition'));
+});
+
+test('flow_condition and flow_unchecked when the checkbox is not optional', () => {
+  const flow = `Customers agree to texts when they book a visit on our website form. The checkbox is not optional. ${text(40)}`;
+  const { issues } = validateCampaign(campaign({ message_flow: flow }));
+  assert.ok(find(issues, 'flow_condition'));
+  assert.ok(find(issues, 'flow_unchecked'));
+});
+
+test('flow_double_opt_in for marketing with spoken consent and no confirmation', () => {
     const flow = 'Customers agree verbally by phone to receive offers. The agent reads a script and records the answer. Consent is not a condition of purchase and is optional.';
     const result = validateCampaign(campaign({ message_flow: flow, use_cases: [sample('MARKETING', `${NAME}: new offers this week. Reply STOP to opt out.`)] }));
     assert.ok(find(result.issues, 'flow_double_opt_in', 'campaign.message_flow'));

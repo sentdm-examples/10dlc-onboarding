@@ -263,10 +263,10 @@ function consentChecks(campaign: CampaignDraft): Issue[] {
   if (flow.length < 120) {
     found.push(issue(path, 'warning', 'flow_vague', 'The consent narrative is short, and carriers reject vague descriptions.', 'Say where opt in happens, who sees it, that the box is unchecked by default, and that consent is not a condition of purchase.', CHANNELS));
   }
-  if (web && !/\b(unchecked|not pre-?checked|isn'?t pre-?checked|not checked by default|empty box|optional)\b/i.test(flow)) {
+  if (web && !/\b(unchecked|not pre-?checked|isn'?t pre-?checked|not checked by default|empty box)\b|(?<!not )(?<!never )\boptional\b/i.test(flow)) {
     found.push(issue(path, 'warning', 'flow_unchecked', 'The consent narrative does not say that the checkbox starts unchecked.', 'The checkbox cannot be pre checked. Say that it is unchecked by default and optional.', GUIDE));
   }
-  if (!/\bcondition of\b|\bnot required\b|\boptional\b|\bnot a requirement\b/i.test(flow)) {
+  if (!/\bnot (?:a )?condition of\b|\bnot required\b|\bnot a requirement\b|(?<!not )(?<!never )\boptional\b/i.test(flow)) {
     found.push(issue(path, 'warning', 'flow_condition', 'The consent narrative does not say that consent is not a condition of purchase.', 'Add a sentence such as "Consent is not a condition of purchase." The troubleshooting guide asks for separate, voluntary consent.', TROUBLESHOOTING));
   }
   const marketing = (campaign.use_cases ?? []).some((entry) => entry.use_case === 'MARKETING');
